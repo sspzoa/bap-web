@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { type PartnerAdConfig, partnerAdSlot, resolvePartnerAd, withPartnerUtm } from "@/sites/partnerAds";
+import {
+  NO_BROKEN_PARTNER_ADS,
+  type PartnerAdConfig,
+  partnerAdSlot,
+  resolvePartnerAd,
+  showsPartnerAd,
+  withPartnerUtm,
+} from "@/sites/partnerAds";
 
 const sample: PartnerAdConfig = {
   mobile: "/ads/kdmhs/mobile.png",
@@ -44,6 +51,27 @@ describe("resolvePartnerAd", () => {
     expect(resolvePartnerAd("kdmhs", { kdmhs: { ...sample, href: "javascript:alert(1)" } })).toBeNull();
     expect(resolvePartnerAd("kdmhs", { kdmhs: { ...sample, pc: "/ads/../secret.png" } })).toBeNull();
     expect(resolvePartnerAd("kdmhs", { kdmhs: { ...remote, pc: "javascript:alert(1)" } })).toBeNull();
+  });
+});
+
+describe("showsPartnerAd", () => {
+  test("schools without a partner creative get no ad slot at all", () => {
+    expect(showsPartnerAd(resolvePartnerAd("dgu"), NO_BROKEN_PARTNER_ADS, "mobile")).toBe(false);
+    expect(showsPartnerAd(resolvePartnerAd("dgu"), NO_BROKEN_PARTNER_ADS, "desktop")).toBe(false);
+    expect(showsPartnerAd(resolvePartnerAd(null), NO_BROKEN_PARTNER_ADS, "desktop")).toBe(false);
+  });
+
+  test("디미고 shows both placements until an image fails", () => {
+    const creative = resolvePartnerAd("kdmhs");
+    expect(showsPartnerAd(creative, NO_BROKEN_PARTNER_ADS, "mobile")).toBe(true);
+    expect(showsPartnerAd(creative, NO_BROKEN_PARTNER_ADS, "desktop")).toBe(true);
+  });
+
+  test("a failed image removes only that placement, with no fallback ad", () => {
+    const creative = resolvePartnerAd("kdmhs");
+    expect(showsPartnerAd(creative, { mobile: true, desktop: false }, "mobile")).toBe(false);
+    expect(showsPartnerAd(creative, { mobile: true, desktop: false }, "desktop")).toBe(true);
+    expect(showsPartnerAd(creative, { mobile: false, desktop: true }, "desktop")).toBe(false);
   });
 });
 

@@ -117,13 +117,6 @@ export default async function RootLayout({ children }: RootLayoutProps) {
     <html lang="ko">
       <head>
         {site?.googleSiteVerification && <meta name="google-site-verification" content={site.googleSiteVerification} />}
-        {site?.adsenseClient && (
-          <script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${site.adsenseClient}`}
-            crossOrigin="anonymous"
-          />
-        )}
       </head>
       <body className="antialiased">
         {site && <JsonLd name={site.name} description={site.description} url={BRAND.url} />}

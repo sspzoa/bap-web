@@ -1,18 +1,68 @@
 "use client";
 
-import { type RefObject, useEffect, useRef, useState } from "react";
-import { AdFitBanner } from "@/shared/components/adFitBanner";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AdInquiryLink } from "@/shared/components/adInquiryLink";
-import { type AdFitPlacement, adSlotFrameClass, adSlotVisibilityClass, type DesktopAdSpan } from "@/shared/lib/adFit";
+import { adSlotFrameClass, adSlotVisibilityClass, type DesktopAdSpan } from "@/shared/lib/adSlot";
 import { recordPartnerAdEvent } from "@/shared/lib/partnerAdTracking";
 import { useOptionalSiteId } from "@/sites/context";
 import {
+  type BrokenPartnerAds,
+  NO_BROKEN_PARTNER_ADS,
   type PartnerAdCreative,
   type PartnerAdPlacement,
   partnerAdSlot,
   resolvePartnerAd,
+  showsPartnerAd,
   withPartnerUtm,
 } from "@/sites/partnerAds";
+
+interface MealAdsValue {
+  creative: PartnerAdCreative | null;
+  broken: BrokenPartnerAds;
+  markBroken: (placement: PartnerAdPlacement) => void;
+}
+
+const MealAdsContext = createContext<MealAdsValue | null>(null);
+
+/**
+ * Shares the partner creative and failed images across one meal screen, so every slot
+ * of a placement disappears together and the layout can drop the ad row.
+ */
+export function MealAdsProvider({ children }: { children: ReactNode }) {
+  const siteId = useOptionalSiteId();
+  const creative = useMemo(() => resolvePartnerAd(siteId), [siteId]);
+  const [broken, setBroken] = useState<BrokenPartnerAds>(NO_BROKEN_PARTNER_ADS);
+  const markBroken = useCallback((placement: PartnerAdPlacement) => {
+    setBroken((current) => (current[placement] ? current : { ...current, [placement]: true }));
+  }, []);
+  const value = useMemo(() => ({ creative, broken, markBroken }), [creative, broken, markBroken]);
+
+  return <MealAdsContext.Provider value={value}>{children}</MealAdsContext.Provider>;
+}
+
+function useMealAds(): MealAdsValue {
+  const value = useContext(MealAdsContext);
+  if (!value) {
+    throw new Error("MealAdBanner must be used within MealAdsProvider");
+  }
+  return value;
+}
+
+/** Whether a partner banner is drawn for this placement on the current meal screen. */
+export function useShowsMealAd(placement: PartnerAdPlacement): boolean {
+  const { creative, broken } = useMealAds();
+  return showsPartnerAd(creative, broken, placement);
+}
 
 function useImpression(frameRef: RefObject<HTMLElement | null>, siteId: string, slot: string, ready: boolean) {
   useEffect(() => {
@@ -58,7 +108,6 @@ function PartnerBanner({
   const frameRef = useRef<HTMLAnchorElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const [ready, setReady] = useState(false);
-  const adPlacement: AdFitPlacement = placement === "desktop" ? "desktop" : "mobile";
   const src = placement === "desktop" ? creative.pcSrc : creative.mobileSrc;
   const href = withPartnerUtm(creative.href, creative.siteId, slot);
 
@@ -81,8 +130,8 @@ function PartnerBanner({
   return (
     <aside
       aria-label={creative.alt}
-      className={`${adSlotVisibilityClass(adPlacement, desktopSpan)} w-full shrink-0 justify-center ${flush ? "px-0" : "px-4"} ${className}`}>
-      <div className={`relative shrink-0 overflow-hidden rounded-[12px] ${adSlotFrameClass(adPlacement)}`}>
+      className={`${adSlotVisibilityClass(placement, desktopSpan)} w-full shrink-0 justify-center ${flush ? "px-0" : "px-4"} ${className}`}>
+      <div className={`relative shrink-0 overflow-hidden rounded-[12px] ${adSlotFrameClass(placement)}`}>
         <a
           ref={frameRef}
           href={href}
@@ -110,7 +159,8 @@ function PartnerBanner({
 }
 
 /**
- * Meal-screen ad. A filled partner creative replaces every AdFit slot for that school.
+ * Meal-screen partner ad. Renders nothing for a school without a partner creative,
+ * or once the creative image fails, so no empty box or gap is left behind.
  * Home does not use this component.
  */
 export function MealAdBanner({
@@ -126,14 +176,12 @@ export function MealAdBanner({
   desktopSpan?: DesktopAdSpan;
   className?: string;
 }) {
-  const siteId = useOptionalSiteId();
-  const creative = resolvePartnerAd(siteId);
+  const { creative, broken, markBroken } = useMealAds();
   const slot = partnerAdSlot(placement, mealId);
-  const [broken, setBroken] = useState(false);
-  const adPlacement: AdFitPlacement = placement === "desktop" ? "desktop" : "mobile";
+  const onBroken = useCallback(() => markBroken(placement), [markBroken, placement]);
 
-  if (!creative || !slot || broken) {
-    return <AdFitBanner placement={adPlacement} flush={flush} desktopSpan={desktopSpan} className={className} />;
+  if (!creative || !slot || !showsPartnerAd(creative, broken, placement)) {
+    return null;
   }
 
   return (
@@ -144,7 +192,7 @@ export function MealAdBanner({
       flush={flush}
       desktopSpan={desktopSpan}
       className={className}
-      onBroken={() => setBroken(true)}
+      onBroken={onBroken}
     />
   );
 }
