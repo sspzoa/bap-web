@@ -30,7 +30,6 @@ export interface SitePresentation {
   description: string;
   keywords: string[];
   googleSiteVerification?: string;
-  adsenseClient?: string;
   features: { foodSearch: boolean };
   meals: MealSlotMeta[];
 }

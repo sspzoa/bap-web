@@ -58,6 +58,13 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
+  test("has no ads.txt exception, so /ads.txt goes home like any unknown path", () => {
+    const response = proxy(request("/ads.txt"));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost/");
+  });
+
   test("forwards the cookie as x-site-id on /", async () => {
     const response = proxy(request("/", "dgu"));
 

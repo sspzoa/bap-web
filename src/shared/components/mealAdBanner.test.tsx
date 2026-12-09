@@ -24,7 +24,7 @@ describe("MealAdBanner", () => {
     expect(html).toContain("utm_content=pc");
   });
 
-  test("other schools render no ad slot, notice, or AdFit unit", () => {
+  test("other schools render no ad slot, notice, AdFit, or AdSense unit", () => {
     expect(renderMealAds("dgu")).toBe("");
     expect(renderMealAds(null)).toBe("");
   });
@@ -40,5 +40,6 @@ describe("SiteSelectView", () => {
     expect(html).not.toContain('aria-label="광고"');
     expect(html).not.toContain("kakao_ad_area");
     expect(html).not.toContain("광고가 게시될 예정");
+    expect(html).not.toContain("adsbygoogle");
   });
 });
