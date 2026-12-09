@@ -21,7 +21,7 @@ interface MealSectionProps {
   errorMessage?: string;
   showContent: boolean;
   showMenuAd?: boolean;
-  /** Breakfast spans the card row and the ad row on a wide three-card desktop. */
+  /** Breakfast spans the card row and the ad row on a wide three-card desktop with a partner ad. */
   spanRows?: boolean;
 }
 

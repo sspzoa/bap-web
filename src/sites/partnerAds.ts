@@ -30,11 +30,11 @@ export interface PartnerAdCreative {
  *    - href: https 절대 주소 하나
  *    - alt: 배너 설명
  * 3. 네 값 중 하나라도 비어 있거나 주소가 아니면 그 기관은 제휴 배너를 쓰지 않습니다.
- *    이미지 요청이 실패해도 급식 화면은 카카오 AdFit(유닛이 없으면 안내 문구)으로 돌아갑니다.
+ *    이미지 요청이 실패하면 그 크기(모바일/데스크톱)의 광고 칸을 모두 지웁니다. 다른 광고로 대체하지 않습니다.
  *    배너는 `<img>`로 그리므로 next/image remotePatterns 는 쓰지 않습니다.
  *
- * 홈(사이트 선택)은 이 맵을 보지 않고 항상 AdFit 입니다.
- * 급식 화면에서 제휴가 켜지면 모바일 3칸과 데스크톱 1칸을 모두 이 배너로 바꿉니다.
+ * 광고는 이 맵에 있는 기관의 급식 화면에만 나옵니다. 다른 기관과 홈(사이트 선택)에는 광고 칸이 없습니다.
+ * 제휴가 켜진 급식 화면은 모바일 카드마다 1칸, 데스크톱 1칸에 이 배너를 그립니다.
  */
 export const PARTNER_ADS: Record<string, PartnerAdConfig> = {
   kdmhs: {
@@ -97,6 +97,20 @@ export function resolvePartnerAd(
 }
 
 export type PartnerAdPlacement = "mobile" | "desktop";
+
+/** Placements whose image failed to load in this page. */
+export type BrokenPartnerAds = Readonly<Record<PartnerAdPlacement, boolean>>;
+
+export const NO_BROKEN_PARTNER_ADS: BrokenPartnerAds = { mobile: false, desktop: false };
+
+/** A slot is drawn only for a configured creative whose image has not failed. */
+export function showsPartnerAd(
+  creative: PartnerAdCreative | null,
+  broken: BrokenPartnerAds,
+  placement: PartnerAdPlacement,
+): boolean {
+  return creative !== null && !broken[placement];
+}
 
 /**
  * Slot stored with the event and sent as `utm_content`.
