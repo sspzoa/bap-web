@@ -1,10 +1,21 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import {
   allowPartnerAdEvent,
   partnerAdEventBody,
   partnerAdEventUrl,
+  recordPartnerAdEvent,
   resetPartnerAdEventGate,
 } from "@/shared/lib/partnerAdTracking";
+
+const ORIGINAL_ADS = process.env.NEXT_PUBLIC_ADS_ENABLED;
+
+afterEach(() => {
+  if (ORIGINAL_ADS === undefined) {
+    delete process.env.NEXT_PUBLIC_ADS_ENABLED;
+    return;
+  }
+  process.env.NEXT_PUBLIC_ADS_ENABLED = ORIGINAL_ADS;
+});
 
 describe("partner ad events", () => {
   test("posts only the institution, slot, and event type", () => {
@@ -26,5 +37,33 @@ describe("partner ad events", () => {
     expect(allowPartnerAdEvent(click, 1_000)).toBe(true);
     expect(allowPartnerAdEvent(click, 1_500)).toBe(false);
     expect(allowPartnerAdEvent(click, 2_000)).toBe(true);
+  });
+
+  test("sends no beacon or fetch when ads are off", () => {
+    delete process.env.NEXT_PUBLIC_ADS_ENABLED;
+    resetPartnerAdEventGate();
+    let calls = 0;
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (() => {
+      calls += 1;
+      return Promise.resolve(new Response());
+    }) as typeof fetch;
+    const beacon = globalThis.navigator?.sendBeacon?.bind(globalThis.navigator);
+    if (globalThis.navigator) {
+      globalThis.navigator.sendBeacon = () => {
+        calls += 1;
+        return true;
+      };
+    }
+
+    try {
+      recordPartnerAdEvent({ siteId: "kdmhs", slot: "pc", type: "impression" });
+      expect(calls).toBe(0);
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (globalThis.navigator && beacon) {
+        globalThis.navigator.sendBeacon = beacon;
+      }
+    }
   });
 });

@@ -33,21 +33,24 @@ bun run lint
 | 변수 | 기본값 | 설명 |
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | `https://api.xn--rh3b.net` | API 베이스 (`https://api.밥.net`과 동일 호스트) |
+| `NEXT_PUBLIC_ADS_ENABLED` | 꺼짐 (미설정) | `true`일 때만 제휴 배너. 그 외에는 광고를 그리지 않음 |
 
-코드에서는 API 주소를 `src/shared/lib/apiBase.ts`의 `API_BASE_URL`로 읽습니다. 예시는 [`.env.example`](./.env.example).
+코드에서는 API 주소를 `src/shared/lib/apiBase.ts`의 `API_BASE_URL`로 읽습니다. 광고 스위치는 `src/shared/lib/adsEnabled.ts`입니다. 예시는 [`.env.example`](./.env.example).
 
-`NEXT_PUBLIC_*` 는 빌드에 구워집니다. Vercel·Docker 모두 빌드 시점에 넣어야 화면에 반영됩니다.
+`NEXT_PUBLIC_*` 는 빌드에 구워집니다. Vercel·Docker 모두 빌드 시점에 넣어야 화면에 반영됩니다. `NEXT_PUBLIC_ADS_ENABLED`를 넣지 않은 빌드는 광고가 꺼진 상태입니다.
 
 ## 광고 (기관 제휴)
 
 학교별 홈 페이지는 없습니다. 홈은 쿠키가 없을 때의 사이트 선택 화면 하나이고, 학교를 고르면 식단 화면입니다.
 
-광고는 `src/sites/partnerAds.ts`에 제휴 소재가 있는 기관의 **급식 화면에만** 나옵니다. 지금은 디미고(`kdmhs`) 그로우드릴 하나입니다. 홈과 다른 기관의 급식 화면에는 광고 칸 자체가 없습니다(예약 공간·안내 문구 없음). 카카오 애드핏·구글 애드센스 같은 외부 광고 스크립트와 `ads.txt`도 없습니다.
+광고는 **기본으로 꺼져 있습니다.** `NEXT_PUBLIC_ADS_ENABLED`가 정확히 `true`일 때만 다시 나옵니다. 변수가 없거나 `true`가 아니면 배너를 그리지 않고, 광고 스크립트를 넣지 않고, 빈 칸을 남겨 두지 않습니다. 이미지 프록시(`/c/...`)는 404이고, 노출·클릭 요청도 보내지 않습니다. 운영에 이 변수를 추가하지 않아도 배포만으로 광고가 사라집니다.
+
+다시 켤 때 나오는 광고는 `src/sites/partnerAds.ts`에 제휴 소재가 있는 기관의 **급식 화면**뿐입니다. 지금은 디미고(`kdmhs`) 그로우드릴 하나입니다. 홈과 다른 기관의 급식 화면에는 광고 칸 자체가 없습니다(예약 공간·안내 문구 없음). 카카오 애드핏·구글 애드센스 스크립트, `ads.txt`, 광고 도메인 CSP 항목은 없습니다. 레이아웃(`src/app/layout.tsx`)도 광고 스크립트를 로드하지 않습니다.
 
 - 모바일 식단(800px 미만): 아침·점심·저녁 카드마다, 제목·칼로리 바로 아래, 첫 `-` 메뉴 앞에 320×100을 가운데 둡니다.
 - 데스크톱 식단(800px 이상): 끼니 카드 줄 아래에 728×90을 가운데 둡니다. 카드가 3개면 1200px 이상에서 3열 그리드로 바꾸고, 배너를 점심·저녁 아래에 두며 아침 카드가 두 줄을 차지합니다. 광고가 없으면 그리드의 광고 줄과 아침 카드의 두 줄 차지 없이 카드 한 줄이 높이를 채웁니다.
 - 디미고 그로우드릴 이미지는 브라우저가 `https://밥.net/c/kdmhs/narrow`와 `/c/kdmhs/wide`로 받고, 서버가 원본을 가져옵니다. 소재·링크·alt 중 하나라도 비어 있으면 그 기관은 광고 없이 보입니다. 이미지 로드가 실패하면 그 크기(모바일/데스크톱)의 칸을 모두 지우고, 다른 광고로 대체하지 않습니다. 레이아웃에 빈 칸이나 간격이 남지 않습니다.
-- 제휴 배너 클릭은 새 탭으로 열고 `utm_source=bapnet`, `utm_medium=banner`, `utm_campaign=<기관 id>`, `utm_content=<슬롯>`을 붙입니다. 슬롯은 `mobile-breakfast` · `mobile-lunch` · `mobile-dinner` · `pc`입니다. 노출(뷰포트의 절반 이상, 페이지당 1회)과 클릭은 `POST /partner-ads/events`로 API에 보내고, API가 기존 MongoDB에 일별 카운터로 남깁니다.
+- 제휴 배너 클릭은 새 탭으로 열고 `utm_source=bapnet`, `utm_medium=banner`, `utm_campaign=<기관 id>`, `utm_content=<슬롯>`을 붙입니다. 슬롯은 `mobile-breakfast` · `mobile-lunch` · `mobile-dinner` · `pc`입니다. 노출(뷰포트의 절반 이상, 페이지당 1회)과 클릭은 `POST /c/hit`으로 API에 보내고, API가 기존 MongoDB에 일별 카운터로 남깁니다. 광고가 꺼져 있으면 이 요청을 보내지 않습니다.
 - 배너가 그려지면 오른쪽 아래에 "제휴 광고 문의" 메일 칩(`me@sspzoa.io`)을 둡니다.
 - 학교 변경 패널을 열어도 딤 위나 화면 아래에는 배너를 두지 않습니다. 카드 안 배너는 딤 뒤에 그대로 있습니다.
 
@@ -135,7 +138,7 @@ public/
 
 ## 배포
 
-Docker (Bun 빌드, `TZ=Asia/Seoul`). 빌드 시 `NEXT_PUBLIC_API_BASE_URL`이 bake-in.
+Docker (Bun 빌드, `TZ=Asia/Seoul`). 빌드 시 `NEXT_PUBLIC_API_BASE_URL`과 `NEXT_PUBLIC_ADS_ENABLED`가 bake-in. Dockerfile은 광고 변수를 넣지 않으므로 이미지 기본값은 광고 꺼짐입니다.
 
 ## 에이전트·기여
 
