@@ -34,6 +34,8 @@ export interface PartnerAdCreative {
  *    배너는 `<img>`로 그리므로 next/image remotePatterns 는 쓰지 않습니다.
  *
  * 광고는 이 맵에 있는 기관의 급식 화면에만 나옵니다. 다른 기관과 홈(사이트 선택)에는 광고 칸이 없습니다.
+ * 화면에 그리려면 `NEXT_PUBLIC_ADS_ENABLED=true` 도 필요합니다 (`adsEnabled`). 없거나 `true`가 아니면
+ * 이 맵에 소재가 있어도 배너, 이미지 프록시, 노출·클릭 요청을 만들지 않고 자리를 비워 두지 않습니다.
  * 제휴가 켜진 급식 화면은 모바일 카드마다 1칸, 데스크톱 1칸에 이 배너를 그립니다.
  */
 export const PARTNER_ADS: Record<string, PartnerAdConfig> = {

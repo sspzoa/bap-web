@@ -13,6 +13,7 @@ import {
 } from "react";
 import { AdInquiryLink } from "@/shared/components/adInquiryLink";
 import { adSlotFrameClass, adSlotVisibilityClass, type DesktopAdSpan } from "@/shared/lib/adSlot";
+import { adsEnabled } from "@/shared/lib/adsEnabled";
 import { recordPartnerAdEvent } from "@/shared/lib/partnerAdTracking";
 import { useOptionalSiteId } from "@/sites/context";
 import {
@@ -40,7 +41,7 @@ const MealAdsContext = createContext<MealAdsValue | null>(null);
  */
 export function MealAdsProvider({ children }: { children: ReactNode }) {
   const siteId = useOptionalSiteId();
-  const creative = useMemo(() => resolvePartnerAd(siteId), [siteId]);
+  const creative = useMemo(() => (adsEnabled() ? resolvePartnerAd(siteId) : null), [siteId]);
   const [broken, setBroken] = useState<BrokenPartnerAds>(NO_BROKEN_PARTNER_ADS);
   const markBroken = useCallback((placement: PartnerAdPlacement) => {
     setBroken((current) => (current[placement] ? current : { ...current, [placement]: true }));

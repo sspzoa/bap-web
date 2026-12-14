@@ -1,3 +1,4 @@
+import { adsEnabled } from "@/shared/lib/adsEnabled";
 import { API_BASE_URL } from "@/shared/lib/apiBase";
 
 export type PartnerAdEventType = "impression" | "click";
@@ -49,7 +50,7 @@ export function resetPartnerAdEventGate(): void {
 
 /** Fire-and-forget. The meal page stays open, so the beacon is not racing an unload. */
 export function recordPartnerAdEvent(event: PartnerAdEvent): void {
-  if (!allowPartnerAdEvent(event)) {
+  if (!adsEnabled() || !allowPartnerAdEvent(event)) {
     return;
   }
 

@@ -16,17 +16,51 @@ function renderMealAds(siteId: string | null) {
 }
 
 describe("MealAdBanner", () => {
-  test("디미고 keeps the Growdrill partner banners", () => {
-    const html = renderMealAds("kdmhs");
-    expect(html).toContain('src="/c/kdmhs/narrow"');
-    expect(html).toContain('src="/c/kdmhs/wide"');
-    expect(html).toContain("utm_content=mobile-lunch");
-    expect(html).toContain("utm_content=pc");
+  const original = process.env.NEXT_PUBLIC_ADS_ENABLED;
+
+  function restoreAdsFlag() {
+    if (original === undefined) {
+      delete process.env.NEXT_PUBLIC_ADS_ENABLED;
+      return;
+    }
+    process.env.NEXT_PUBLIC_ADS_ENABLED = original;
+  }
+
+  test("디미고 renders no banner, slot, or inquiry chip when ads are off", () => {
+    delete process.env.NEXT_PUBLIC_ADS_ENABLED;
+    try {
+      const html = renderMealAds("kdmhs");
+      expect(html).toBe("");
+      expect(html).not.toContain("/c/kdmhs/");
+      expect(html).not.toContain("제휴 광고 문의");
+      expect(html).not.toContain("h-[100px]");
+      expect(html).not.toContain("h-[90px]");
+    } finally {
+      restoreAdsFlag();
+    }
+  });
+
+  test("디미고 keeps the Growdrill partner banners when NEXT_PUBLIC_ADS_ENABLED=true", () => {
+    process.env.NEXT_PUBLIC_ADS_ENABLED = "true";
+    try {
+      const html = renderMealAds("kdmhs");
+      expect(html).toContain('src="/c/kdmhs/narrow"');
+      expect(html).toContain('src="/c/kdmhs/wide"');
+      expect(html).toContain("utm_content=mobile-lunch");
+      expect(html).toContain("utm_content=pc");
+    } finally {
+      restoreAdsFlag();
+    }
   });
 
   test("other schools render no ad slot, notice, AdFit, or AdSense unit", () => {
-    expect(renderMealAds("dgu")).toBe("");
-    expect(renderMealAds(null)).toBe("");
+    process.env.NEXT_PUBLIC_ADS_ENABLED = "true";
+    try {
+      expect(renderMealAds("dgu")).toBe("");
+      expect(renderMealAds(null)).toBe("");
+    } finally {
+      restoreAdsFlag();
+    }
   });
 });
 
