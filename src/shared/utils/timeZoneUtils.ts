@@ -36,7 +36,3 @@ export const getKoreanDate = (): Date => {
 export const getKoreanHours = (): number => {
   return getKoreanTimeCache().hours;
 };
-
-export const clearKoreanTimeCache = () => {
-  cachedKoreanTime = null;
-};
