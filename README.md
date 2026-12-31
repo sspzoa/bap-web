@@ -143,7 +143,11 @@ public/
 
 ## 배포
 
-Docker (Bun 빌드, `TZ=Asia/Seoul`). 빌드 시 `NEXT_PUBLIC_API_BASE_URL`과 `NEXT_PUBLIC_ADS_ENABLED`가 bake-in. Dockerfile은 광고 변수를 넣지 않으므로 이미지 기본값은 광고 꺼짐입니다.
+웹 운영 주소 [밥.net](https://밥.net)은 **Vercel**로 배포합니다. `bap-web`의 `main`에 푸시하면 GitHub 연동으로 프로덕션 빌드가 시작됩니다. Vercel 배포 상태와 홈의 버전, 학교 선택 후 식단 표시를 확인합니다.
+
+API는 별도 저장소 [bap-back](https://github.com/sspzoa/bap-back)에서 **Dokploy**로 배포합니다. 함께 출시할 때는 버전을 맞추고 API를 먼저 배포합니다.
+
+로컬 Docker 실행에는 저장소의 `Dockerfile`을 사용할 수 있습니다. Bun 빌드와 `TZ=Asia/Seoul`을 사용하고 기본 이미지에는 광고가 꺼져 있습니다.
 
 Vercel Analytics와 Speed Insights는 `VERCEL=1`인 환경에서만 로드합니다. React Query 개발 도구는 개발 모드에서만 표시합니다.
 
