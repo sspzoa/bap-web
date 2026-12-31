@@ -3,81 +3,27 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { findSite, getCatalog } from "@/shared/lib/catalog";
-import QueryProvider from "@/shared/lib/provider";
 import { BRAND } from "@/sites/config";
 import { SiteProvider } from "@/sites/context";
-import { getSiteId } from "@/sites/server";
-
-const FALLBACK_METADATA = {
-  title: BRAND.title,
-  description: BRAND.tagline,
-  url: BRAND.url,
-};
+import { getCurrentSite } from "@/sites/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const siteId = await getSiteId();
-  const catalog = await getCatalog();
-  const site = findSite(catalog, siteId);
-
-  if (!site) {
-    return {
-      metadataBase: new URL(FALLBACK_METADATA.url),
-      title: FALLBACK_METADATA.title,
-      description: FALLBACK_METADATA.description,
-      applicationName: FALLBACK_METADATA.title,
-      keywords: ["식단", "급식", "학식", "구내식당", "밥.net"],
-      alternates: { canonical: FALLBACK_METADATA.url },
-      openGraph: {
-        type: "website",
-        locale: "ko_KR",
-        url: FALLBACK_METADATA.url,
-        siteName: FALLBACK_METADATA.title,
-        title: FALLBACK_METADATA.title,
-        description: FALLBACK_METADATA.description,
-      },
-      twitter: {
-        card: "summary_large_image",
-        title: FALLBACK_METADATA.title,
-        description: FALLBACK_METADATA.description,
-      },
-    };
-  }
+  const { site } = await getCurrentSite();
+  const name = site?.name ?? BRAND.title;
+  const description = site?.description ?? BRAND.tagline;
 
   return {
     metadataBase: new URL(BRAND.url),
-    title: {
-      default: site.name,
-      template: `%s | ${site.name}`,
-    },
-    description: site.description,
-    applicationName: site.name,
-    keywords: site.keywords,
-    alternates: {
-      canonical: BRAND.url,
-    },
-    robots: {
-      index: true,
-      follow: true,
-    },
-    appleWebApp: {
-      capable: true,
-      title: site.name,
-      statusBarStyle: "black-translucent",
-    },
-    openGraph: {
-      type: "website",
-      locale: "ko_KR",
-      url: BRAND.url,
-      siteName: site.name,
-      title: site.name,
-      description: site.description,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: site.name,
-      description: site.description,
-    },
+    title: site ? { default: name, template: `%s | ${name}` } : name,
+    description,
+    applicationName: name,
+    keywords: site?.keywords ?? ["식단", "급식", "학식", "구내식당", BRAND.title],
+    alternates: { canonical: BRAND.url },
+    robots: site ? { index: true, follow: true } : undefined,
+    appleWebApp: site ? { capable: true, title: name, statusBarStyle: "black-translucent" } : undefined,
+    verification: site?.googleSiteVerification ? { google: site.googleSiteVerification } : undefined,
+    openGraph: { type: "website", locale: "ko_KR", url: BRAND.url, siteName: name, title: name, description },
+    twitter: { card: "summary_large_image", title: name, description },
   };
 }
 
@@ -101,7 +47,7 @@ function JsonLd({ name, description, url }: { name: string; description: string;
     inLanguage: "ko",
   };
 
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />;
+  return <script type="application/ld+json">{JSON.stringify(schema).replace(/</g, "\\u003c")}</script>;
 }
 
 interface RootLayoutProps {
@@ -109,21 +55,20 @@ interface RootLayoutProps {
 }
 
 export default async function RootLayout({ children }: RootLayoutProps) {
-  const siteId = await getSiteId();
-  const catalog = await getCatalog();
-  const site = findSite(catalog, siteId);
+  const { site, catalog } = await getCurrentSite();
 
   return (
     <html lang="ko">
-      <head>
-        {site?.googleSiteVerification && <meta name="google-site-verification" content={site.googleSiteVerification} />}
-      </head>
       <body className="antialiased">
         {site && <JsonLd name={site.name} description={site.description} url={BRAND.url} />}
-        <Analytics />
-        <SpeedInsights />
+        {process.env.VERCEL === "1" && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
         <SiteProvider siteId={site?.id ?? null} site={site} catalog={catalog}>
-          <QueryProvider>{children}</QueryProvider>
+          {children}
         </SiteProvider>
       </body>
     </html>

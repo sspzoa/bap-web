@@ -1,58 +1,51 @@
-import type { ReactNode, RefObject, UIEventHandler } from "react";
-import { memo } from "react";
-import { MealNavigationBar } from "@/app/(pages)/(home)/(components)/mealNavigationBar";
+import { type ReactNode, useCallback } from "react";
 import LoadingSpinner from "@/shared/components/common/loadingSpinner";
 import { MealAdBanner } from "@/shared/components/mealAdBanner";
+import { MealBackgroundImages } from "@/shared/components/mealBackgroundImages";
 import { MealDesktopBackground } from "@/shared/components/mealDesktopBackground";
+import { MealNavigationBar } from "@/shared/components/mealNavigationBar";
 import { SiteEdgePanel } from "@/shared/components/siteEdgePanel";
+import { useMealCarousel } from "@/shared/hooks/useMealCarousel";
 import type { DesktopAdSpan } from "@/shared/lib/adSlot";
+import { useSite } from "@/sites/context";
 
 interface MealPageShellProps {
-  background: ReactNode;
-  formattedCurrentDate: string;
-  onPrevDay: () => void;
-  onNextDay: () => void;
-  onResetToToday: () => void;
+  date: string;
+  moveDay: (days: number) => void;
+  resetToToday: () => number;
+  slotIndex: number;
   isLoading: boolean;
-  initialLoad: boolean;
-  scrollContainerRef: RefObject<HTMLDivElement | null>;
-  onScroll: UIEventHandler<HTMLDivElement>;
-  /** Bottom desktop slot (rendered only with a partner ad). Three-card layouts hide it once the ad sits under lunch and dinner. */
-  bottomAdSpan?: DesktopAdSpan;
-  /** Three meal cards with a desktop ad: a 3-column grid from 1200px, where the 728px ad fits under two columns. */
-  wideTrio?: boolean;
+  bottomAdSpan: DesktopAdSpan;
+  wideTrio: boolean;
   children: ReactNode;
 }
 
-export const MealPageShell = memo(function MealPageShell({
-  background,
-  formattedCurrentDate,
-  onPrevDay,
-  onNextDay,
-  onResetToToday,
+export function MealPageShell({
+  date,
+  moveDay,
+  resetToToday,
+  slotIndex,
   isLoading,
-  initialLoad,
-  scrollContainerRef,
-  onScroll,
-  bottomAdSpan = "from-800",
-  wideTrio = false,
+  bottomAdSpan,
+  wideTrio,
   children,
 }: MealPageShellProps) {
+  const { meals } = useSite();
+  const { scrollContainerRef, backgroundRef, scrollToSlot } = useMealCarousel(meals.length, slotIndex);
+  const handleToday = useCallback(() => {
+    scrollToSlot(resetToToday());
+  }, [scrollToSlot, resetToToday]);
+
   return (
     <div className="relative flex h-svh items-center justify-center overflow-hidden py-4 md:px-4 md:py-8">
-      {background}
+      <MealBackgroundImages slots={meals} backgroundRef={backgroundRef} slotIndex={slotIndex} />
       <MealDesktopBackground />
       <SiteEdgePanel />
 
       <div className="relative z-10 flex h-full max-h-[900px] w-full max-w-[1500px] flex-col-reverse gap-4 md:flex-col md:px-4">
-        <MealNavigationBar
-          onPrevDay={onPrevDay}
-          onNextDay={onNextDay}
-          onResetToToday={onResetToToday}
-          formattedCurrentDate={formattedCurrentDate}
-        />
+        <MealNavigationBar date={date} moveDay={moveDay} onResetToToday={handleToday} />
 
-        {isLoading && !initialLoad && (
+        {isLoading && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
             <LoadingSpinner />
           </div>
@@ -60,7 +53,6 @@ export const MealPageShell = memo(function MealPageShell({
 
         <div
           ref={scrollContainerRef}
-          onScroll={onScroll}
           className={`flex w-full flex-1 snap-x snap-mandatory flex-row gap-4 overflow-x-auto px-4 md:snap-none md:px-0 ${
             wideTrio ? "min-[1200px]:overflow-hidden" : ""
           }`}>
@@ -70,4 +62,4 @@ export const MealPageShell = memo(function MealPageShell({
       </div>
     </div>
   );
-});
+}

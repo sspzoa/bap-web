@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import {
   allowPartnerAdEvent,
   partnerAdEventBody,
@@ -43,11 +43,7 @@ describe("partner ad events", () => {
     delete process.env.NEXT_PUBLIC_ADS_ENABLED;
     resetPartnerAdEventGate();
     let calls = 0;
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = (() => {
-      calls += 1;
-      return Promise.resolve(new Response());
-    }) as typeof fetch;
+    const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(new Response());
     const beacon = globalThis.navigator?.sendBeacon?.bind(globalThis.navigator);
     if (globalThis.navigator) {
       globalThis.navigator.sendBeacon = () => {
@@ -59,8 +55,9 @@ describe("partner ad events", () => {
     try {
       recordPartnerAdEvent({ siteId: "kdmhs", slot: "pc", type: "impression" });
       expect(calls).toBe(0);
+      expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
-      globalThis.fetch = originalFetch;
+      fetchSpy.mockRestore();
       if (globalThis.navigator && beacon) {
         globalThis.navigator.sendBeacon = beacon;
       }

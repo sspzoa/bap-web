@@ -11,5 +11,7 @@ const CREATIVE_FILES: Record<string, Record<string, string>> = {
 };
 
 export function creativeUpstream(site: string, kind: string): string | null {
-  return CREATIVE_FILES[site]?.[kind] ?? null;
+  const files = CREATIVE_FILES[site];
+  if (!Object.hasOwn(CREATIVE_FILES, site) || !Object.hasOwn(files, kind)) return null;
+  return files[kind];
 }

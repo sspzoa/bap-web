@@ -22,9 +22,9 @@ Pair repo: **bap-back** (API). Default API: `https://api.밥.net` / `https://api
 - **Single meal UI** — extend `src/shared/components/mealLayout.tsx`, `mealSection.tsx`, shared hooks. Do not add `src/sites/{id}/` trees.
 - **Proxy, not middleware** — routing lives in `src/proxy.ts`. Pass site context via headers (`x-site-id`, `x-pathname`), read on server with `getSiteId()` from `src/sites/server.ts`.
 - **API base** — import `API_BASE_URL` from `src/shared/lib/apiBase.ts` for fetch and API docs links.
-- **TanStack Query for meals** — keys in `src/shared/lib/queryKeys.ts`. Do not cache API meal data in Jotai (date atom only).
-- **SSR hydration** — `initialData` from the server applies only when `formattedDate === initialFormattedDate` (see `useMealQuery`).
-- **Shared layer boundaries** — `src/shared/**` must not import from `src/app/(pages)/**`.
+- **TanStack Query for meals** — keys in `src/shared/lib/queryKeys.ts`. View state belongs in `useMealView`. Keep API meal data in TanStack Query.
+- **SSR hydration** — `initialData` from the server applies only when the site id and date both match (see `mealQueryOptions`).
+- **Shared layer boundaries** — `src/shared/**` must not import from `src/app/**`.
 - **Next.js 16** — read `node_modules/next/dist/docs/` before changing routing, metadata, OG, or proxy.
 - **API docs** — Scalar is served by the backend (`API_BASE_URL/docs`). Frontend `/docs` only redirects there.
 - **Version on push** — 커밋·푸시 전에 semver를 올리고 **bap-back과 같은 번호**로 맞춘다. 아래 [Versioning](#versioning) 참고.
@@ -43,7 +43,7 @@ Pair repo: **bap-back** (API). Default API: `https://api.밥.net` / `https://api
 | `src/shared/lib/catalog.ts` | `GET /` catalog (60s revalidate) |
 | `src/shared/lib/mealService.ts` | Meal fetch + kdmhs search |
 | `src/shared/hooks/useMealQuery.ts` | Client meal query + prefetch |
-| `src/shared/components/siteSelectView.tsx` | Site picker (home). Mount 시 쿠키 제거 |
+| `src/shared/components/siteSelectView.tsx` | Site picker (home). 카탈로그 조회 실패 시 기존 선택 유지 |
 | `src/shared/lib/sitePreference.ts` | `/?site=` 설정, `/?home=1`은 쿠키 무시·삭제 |
 | `src/sites/config.ts` | `BRAND` (`version` 포함) |
 | `public/og.png` | Static OG (served by `ogCard.tsx`) |
@@ -53,7 +53,7 @@ Pair repo: **bap-back** (API). Default API: `https://api.밥.net` / `https://api
 ```bash
 bun dev          # NEXT_PUBLIC_API_BASE_URL=http://localhost:3001 if API not on prod
 bun run build    # run after routing / data-flow changes
-bun run lint
+bun run check    # lint, typecheck, bun test
 ```
 
 ## Adding a school

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
-  expireSitePreferenceCookies,
   legacySitePreferenceCookieDomains,
   SITE_PREFERENCE_COOKIE,
+  sitePreferenceCookies,
 } from "@/shared/lib/sitePreference";
 
 describe("legacySitePreferenceCookieDomains", () => {
@@ -16,23 +16,16 @@ describe("legacySitePreferenceCookieDomains", () => {
   });
 });
 
-describe("expireSitePreferenceCookies", () => {
-  test("expires host-only and legacy domain cookies", () => {
-    const writes: Array<{ name: string; value: string; options: Record<string, unknown> }> = [];
-
-    expireSitePreferenceCookies(
-      {
-        set(name, value, options) {
-          writes.push({ name, value, options });
-        },
-      },
-      "xn--rh3b.net",
-      true,
-    );
-
-    expect(writes).toHaveLength(2);
-    expect(writes.every((write) => write.name === SITE_PREFERENCE_COOKIE && write.value === "")).toBe(true);
-    expect(writes.every((write) => write.options.httpOnly === false)).toBe(true);
-    expect(writes.some((write) => write.options.domain === ".xn--rh3b.net")).toBe(true);
+describe("sitePreferenceCookies", () => {
+  test("expires both scopes without making the cookie HTTP-only", () => {
+    const cookies = sitePreferenceCookies("www.xn--rh3b.net", true, null);
+    expect(cookies).toHaveLength(2);
+    for (const cookie of cookies) {
+      expect(cookie).toContain(`${SITE_PREFERENCE_COOKIE}=; Max-Age=0`);
+      expect(cookie).toContain("Secure");
+      expect(cookie).not.toContain("HttpOnly");
+    }
+    expect(cookies[0]).toContain("Domain=.xn--rh3b.net");
+    expect(cookies[1]).not.toContain("Domain");
   });
 });

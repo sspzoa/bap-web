@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   experimental: {
-    optimizePackageImports: ["date-fns", "jotai", "@tanstack/react-query"],
+    optimizePackageImports: ["@tanstack/react-query"],
   },
   compiler: {
     removeConsole: process.env.NODE_ENV === "production",

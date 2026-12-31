@@ -1,12 +1,9 @@
 import type { MetadataRoute } from "next";
-import { findSite, getCatalog } from "@/shared/lib/catalog";
 import { BRAND } from "@/sites/config";
-import { getSiteId } from "@/sites/server";
+import { getCurrentSite } from "@/sites/server";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const siteId = await getSiteId();
-  const catalog = await getCatalog();
-  const site = findSite(catalog, siteId);
+  const { site } = await getCurrentSite();
   const name = site?.name ?? BRAND.title;
   const description = site?.description ?? BRAND.tagline;
 

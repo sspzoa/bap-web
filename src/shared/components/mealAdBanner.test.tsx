@@ -71,6 +71,8 @@ describe("SiteSelectView", () => {
         <SiteSelectView />
       </SiteProvider>,
     );
+    expect(html).toContain("식당 목록을 불러오지 못했어요");
+    expect(html).toContain("다시 시도");
     expect(html).not.toContain('aria-label="광고"');
     expect(html).not.toContain("kakao_ad_area");
     expect(html).not.toContain("광고가 게시될 예정");

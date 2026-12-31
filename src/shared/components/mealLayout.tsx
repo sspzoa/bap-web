@@ -1,115 +1,66 @@
 "use client";
 
-import { format } from "date-fns/format";
-import { ko } from "date-fns/locale/ko";
-import { memo, useCallback, useMemo } from "react";
+import { useMemo } from "react";
+import { ImagePopup } from "@/shared/components/imagePopup";
 import { MealAdBanner, MealAdsProvider, useShowsMealAd } from "@/shared/components/mealAdBanner";
-import { MealBackgroundImages } from "@/shared/components/mealBackgroundImages";
 import { MealPageShell } from "@/shared/components/mealPageShell";
 import { MealSection } from "@/shared/components/mealSection";
-import { useMealData } from "@/shared/hooks/useMealData";
+import { useMealQuery } from "@/shared/hooks/useMealQuery";
+import { useMealView } from "@/shared/hooks/useMealView";
 import { mealTrioLayout } from "@/shared/lib/adSlot";
-import type { MealFetchResult, PublicDayMenu, PublicMeal } from "@/shared/types/index";
+import type { InitialMeal } from "@/shared/lib/queryKeys";
+import type { MealSlotMeta, PublicMeal } from "@/shared/types/index";
 import { useSite } from "@/sites/context";
 
 interface MealLayoutProps {
-  initialData: MealFetchResult<PublicDayMenu> | null;
-  initialFormattedDate: string;
-  initialOpacities: Record<string, number>;
+  initial: InitialMeal;
+  initialSlotIndex: number;
 }
 
-const MealLayoutContent = memo(function MealLayoutContent({
-  initialData,
-  initialFormattedDate,
-  initialOpacities,
-}: MealLayoutProps) {
+function emptyMeal({ id, title, operatingHours }: MealSlotMeta): PublicMeal {
+  return { id, title, operatingHours, kcal: null, image: null, groups: [] };
+}
+
+function MealLayoutContent({ initial, initialSlotIndex }: MealLayoutProps) {
   const site = useSite();
-  const hasDesktopAd = useShowsMealAd("desktop");
-  const {
-    currentDate,
-    meals,
-    isLoading,
-    isError,
-    errorMessage,
-    handlePrevDay,
-    handleNextDay,
-    resetToToday,
-    setMealByTime,
-    scrollContainerRef,
-    opacities,
-    handleScroll,
-    dateInitialized,
-    initialLoad,
-  } = useMealData(initialData, initialFormattedDate);
-
-  const showContent = useMemo(() => dateInitialized || !initialLoad, [dateInitialized, initialLoad]);
-  const backgroundOpacities = initialLoad ? initialOpacities : opacities;
-  const formattedCurrentDate = useMemo(
-    () => (dateInitialized ? format(currentDate, "M월 d일 eeee", { locale: ko }) : ""),
-    [dateInitialized, currentDate],
-  );
-
-  const displayMeals = useMemo<PublicMeal[]>(() => {
-    const mealsById = new Map(meals.map((meal) => [meal.id, meal]));
-    return site.meals.map((slot) => {
-      const found = mealsById.get(slot.id);
-      return (
-        found ?? {
-          id: slot.id,
-          title: slot.title,
-          operatingHours: slot.operatingHours,
-          kcal: null,
-          image: null,
-          groups: [],
-        }
-      );
-    });
-  }, [meals, site.meals]);
-
-  const handleResetToToday = useCallback(() => {
-    resetToToday();
-    setMealByTime();
-  }, [resetToToday, setMealByTime]);
-
-  const trio = displayMeals.length === 3;
-  const trioLayout = mealTrioLayout(hasDesktopAd);
-  const sections = displayMeals.map((meal, index) => {
-    const slot = site.meals.find((item) => item.id === meal.id);
-    return (
-      <MealSection
-        key={meal.id}
-        meal={meal}
-        icon={slot?.icon ?? "/icon/utensils.svg"}
-        foodSearch={site.features.foodSearch}
-        isLoading={isLoading}
-        isError={isError}
-        errorMessage={errorMessage}
-        showContent={showContent}
-        showMenuAd
-        spanRows={trio && trioLayout.spanFirstCard && index === 0}
-      />
-    );
+  const { date, slotIndex, moveDay, resetToToday, photo, openPhoto, closePhoto } = useMealView(site.meals, {
+    date: initial.date,
+    slotIndex: initialSlotIndex,
   });
+  const { meals, isLoading, isError, errorMessage } = useMealQuery(date, initial);
+  const cards = useMemo(() => {
+    const byId = new Map(meals?.map((meal) => [meal.id, meal]));
+    return site.meals.map((slot) => ({ slot, meal: byId.get(slot.id) ?? emptyMeal(slot) }));
+  }, [site.meals, meals]);
+  const hasDesktopAd = useShowsMealAd("desktop");
+  const layout = mealTrioLayout(site.meals.length === 3 && hasDesktopAd);
 
   return (
-    <MealPageShell
-      background={<MealBackgroundImages slots={site.meals} opacities={backgroundOpacities} />}
-      formattedCurrentDate={formattedCurrentDate}
-      onPrevDay={handlePrevDay}
-      onNextDay={handleNextDay}
-      onResetToToday={handleResetToToday}
-      isLoading={isLoading}
-      initialLoad={initialLoad}
-      scrollContainerRef={scrollContainerRef}
-      onScroll={handleScroll}
-      bottomAdSpan={trio ? trioLayout.bottomAdSpan : "from-800"}
-      wideTrio={trio && trioLayout.wideGrid}>
-      {trio ? (
-        <div className={trioLayout.wrapperClass}>
-          {sections[0]}
-          {sections[1]}
-          {sections[2]}
-          {trioLayout.wideGrid && (
+    <>
+      <MealPageShell
+        date={date}
+        moveDay={moveDay}
+        resetToToday={resetToToday}
+        slotIndex={slotIndex}
+        isLoading={isLoading}
+        bottomAdSpan={layout.bottomAdSpan}
+        wideTrio={layout.wideGrid}>
+        <div className={layout.wrapperClass}>
+          {cards.map(({ slot, meal }, index) => (
+            <MealSection
+              key={slot.id}
+              mealDate={date}
+              onPhoto={openPhoto}
+              meal={meal}
+              icon={slot.icon}
+              foodSearch={site.features.foodSearch}
+              isLoading={isLoading}
+              isError={isError}
+              errorMessage={errorMessage}
+              spanRows={layout.spanFirstCard && index === 0}
+            />
+          ))}
+          {layout.wideGrid && (
             <MealAdBanner
               placement="desktop"
               flush
@@ -118,19 +69,16 @@ const MealLayoutContent = memo(function MealLayoutContent({
             />
           )}
         </div>
-      ) : (
-        sections
-      )}
-    </MealPageShell>
+      </MealPageShell>
+      {photo && <ImagePopup request={photo} onClose={closePhoto} />}
+    </>
   );
-});
+}
 
-function MealLayout(props: MealLayoutProps) {
+export default function MealLayout(props: MealLayoutProps) {
   return (
     <MealAdsProvider>
       <MealLayoutContent {...props} />
     </MealAdsProvider>
   );
 }
-
-export default MealLayout;

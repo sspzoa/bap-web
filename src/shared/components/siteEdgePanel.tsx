@@ -1,7 +1,7 @@
 "use client";
 
 import { LayoutGrid } from "lucide-react";
-import { memo, useCallback, useRef, useState } from "react";
+import { memo, useId, useRef, useState } from "react";
 import Glass from "@/shared/components/common/glass";
 import { HOME_HREF, sitePreferenceHref } from "@/shared/lib/sitePreference";
 import { useCatalog, useSiteId } from "@/sites/context";
@@ -12,10 +12,15 @@ export const SiteEdgePanel = memo(function SiteEdgePanel() {
   const siteId = useSiteId();
   const catalog = useCatalog();
   const [isOpen, setIsOpen] = useState(false);
+  const toggleButton = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
   const touchStartX = useRef<number | null>(null);
 
-  const close = useCallback(() => setIsOpen(false), []);
-  const toggle = useCallback(() => setIsOpen((open) => !open), []);
+  function setPanelOpen(open: boolean) {
+    setIsOpen(open);
+    // WebKit does not always focus the toggle when activated by touch.
+    toggleButton.current?.focus({ preventScroll: true });
+  }
 
   const handleTouchStart = (event: React.TouchEvent) => {
     touchStartX.current = event.touches[0].clientX;
@@ -30,22 +35,26 @@ export const SiteEdgePanel = memo(function SiteEdgePanel() {
     touchStartX.current = null;
 
     if (deltaX <= -SWIPE_THRESHOLD) {
-      setIsOpen(true);
+      setPanelOpen(true);
       return;
     }
 
     if (deltaX >= SWIPE_THRESHOLD) {
-      setIsOpen(false);
+      setPanelOpen(false);
     }
   };
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden md:hidden">
+    <div
+      className="pointer-events-none absolute inset-0 z-30 overflow-hidden md:hidden"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && isOpen) setPanelOpen(false);
+      }}>
       {isOpen && (
         <button
           type="button"
           className="pointer-events-auto absolute inset-0 bg-black/20"
-          onClick={close}
+          onClick={() => setPanelOpen(false)}
           aria-label="닫기"
         />
       )}
@@ -58,14 +67,16 @@ export const SiteEdgePanel = memo(function SiteEdgePanel() {
         onTouchEnd={handleTouchEnd}>
         <button
           type="button"
-          onClick={toggle}
+          ref={toggleButton}
+          aria-controls={panelId}
+          onClick={() => setPanelOpen(!isOpen)}
           aria-label="학교 선택"
           aria-expanded={isOpen}
           className="flex h-[96px] w-[22px] items-center justify-center self-center rounded-l-[14px] border-2 border-white/10 border-r-0 bg-white/20 shadow-[0_0_10px_rgba(0,0,0,0.05)] backdrop-blur-[24px]">
           <LayoutGrid size={14} strokeWidth={2.5} />
         </button>
 
-        <Glass className="!rounded-r-none flex w-[220px] flex-col gap-2 border-r-0 p-3">
+        <Glass id={panelId} inert={!isOpen} className="!rounded-r-none flex w-[220px] flex-col gap-2 border-r-0 p-3">
           <a
             href={HOME_HREF}
             className="rounded-[12px] px-3 py-3 text-left duration-100 active:scale-[0.98] active:opacity-70">
@@ -74,12 +85,13 @@ export const SiteEdgePanel = memo(function SiteEdgePanel() {
           {catalog.map((site) => (
             <a
               key={site.id}
+              aria-current={site.id === siteId ? "page" : undefined}
               href={sitePreferenceHref(site.id)}
               onClick={
                 site.id === siteId
                   ? (event) => {
                       event.preventDefault();
-                      close();
+                      setPanelOpen(false);
                     }
                   : undefined
               }

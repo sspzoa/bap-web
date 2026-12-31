@@ -1,76 +1,51 @@
 import { API_BASE_URL } from "@/shared/lib/apiBase";
-import type { MealFetchResult, MealSearchResponse } from "@/shared/types/index";
+import {
+  type MealFetchResult,
+  type MealSearchResponse,
+  mealResponseSchema,
+  searchResponseSchema,
+} from "@/shared/types/index";
 
-async function handleMealResponse<T>(response: Response): Promise<MealFetchResult<T>> {
-  if (!response.ok) {
-    let errorMessage: string | null = null;
+const unavailable: MealFetchResult = { data: null, error: null, isError: true };
 
-    try {
-      const errorData = await response.json();
-      if (errorData?.error) {
-        errorMessage = errorData.error;
-      }
-    } catch {}
-
-    return {
-      data: null,
-      error: errorMessage,
-      isError: true,
-    };
-  }
-
-  const responseData = await response.json();
-  return {
-    data: (responseData.data as T) ?? null,
-    error: null,
-    isError: false,
-  };
-}
-
-function handleMealError(error: unknown): MealFetchResult<never> {
-  return {
-    data: null,
-    error: error instanceof Error ? error.message : null,
-    isError: true,
-  };
-}
-
-export const fetchMealData = async <T>(apiPath: string, date: string): Promise<MealFetchResult<T>> => {
+async function requestMeal(path: string, date: string, options: RequestInit): Promise<MealFetchResult> {
   try {
-    const response = await fetch(`${API_BASE_URL}${apiPath}/${date}`);
-    return await handleMealResponse<T>(response);
-  } catch (error) {
-    return handleMealError(error);
-  }
-};
-
-export const getMealDataServerSide = async <T>(apiPath: string, date: string): Promise<MealFetchResult<T> | null> => {
-  try {
-    const response = await fetch(`${API_BASE_URL}${apiPath}/${date}`, {
-      cache: "no-store",
-    });
-    return await handleMealResponse<T>(response);
-  } catch (error) {
-    return handleMealError(error);
-  }
-};
-
-export const searchFoodImage = async (apiPath: string, foodName: string): Promise<MealSearchResponse | null> => {
-  try {
-    const response = await fetch(`${API_BASE_URL}${apiPath}/search/${encodeURIComponent(foodName)}`);
+    const response = await fetch(`${API_BASE_URL}${path}/${date}`, options);
+    const body: unknown = await response.json();
     if (!response.ok) {
-      return null;
+      const message = body && typeof body === "object" && "error" in body ? body.error : null;
+      return { data: null, error: typeof message === "string" ? message : null, isError: true };
     }
-    const body = await response.json();
-    return {
-      foodName: body.foodName,
-      image: body.image,
-      date: body.date,
-      mealType: body.mealType,
-      matchedMenu: body.matchedMenu,
-      section: body.section,
-    };
-  } catch {
+
+    const parsed = mealResponseSchema.safeParse(body);
+    if (!parsed.success || parsed.data.date !== date) return unavailable;
+    return { data: parsed.data.data, error: null, isError: false };
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    return unavailable;
+  }
+}
+
+export function fetchMealData(path: string, date: string, signal?: AbortSignal) {
+  return requestMeal(path, date, { signal });
+}
+
+export function getMealDataServerSide(path: string, date: string) {
+  return requestMeal(path, date, { cache: "no-store" });
+}
+
+export async function searchFoodImage(
+  path: string,
+  foodName: string,
+  signal?: AbortSignal,
+): Promise<MealSearchResponse | null> {
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}/search/${encodeURIComponent(foodName)}`, { signal });
+    if (!response.ok) return null;
+    const result = searchResponseSchema.safeParse(await response.json());
+    return result.success ? result.data : null;
+  } catch (error) {
+    if (signal?.aborted) throw error;
     return null;
   }
-};
+}

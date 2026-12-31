@@ -10,5 +10,6 @@ describe("creativeUpstream", () => {
   test("ignores unknown sites and kinds", () => {
     expect(creativeUpstream("dgu", "narrow")).toBeNull();
     expect(creativeUpstream("kdmhs", "other")).toBeNull();
+    expect(creativeUpstream("kdmhs", "constructor")).toBeNull();
   });
 });

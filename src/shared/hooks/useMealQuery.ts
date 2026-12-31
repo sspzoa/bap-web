@@ -1,64 +1,40 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { addDays, subDays } from "date-fns";
-import { useAtom } from "jotai";
-import { useCallback, useEffect } from "react";
-import { currentDateAtom } from "@/app/(pages)/(home)/(atoms)/currentDateAtom";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { MEAL_ERROR_MESSAGES } from "@/shared/lib/mealErrors";
-import { mealQueryOptions, prefetchMealDate } from "@/shared/lib/queryKeys";
-import type { MealFetchResult } from "@/shared/types/index";
-import { getMealDisplayDate } from "@/shared/utils/dateUtils";
-import { formatToDateString } from "@/shared/utils/timeZoneUtils";
+import { type InitialMeal, mealQueryOptions } from "@/shared/lib/queryKeys";
+import type { SitePresentation } from "@/shared/types/index";
+import { shiftMealDate } from "@/shared/utils/dateUtils";
 import { useSite } from "@/sites/context";
 
-export function useMealQuery<T>(initialData?: MealFetchResult<T> | null, initialFormattedDate?: string) {
+export function scheduleMealPrefetch(
+  client: QueryClient,
+  site: Pick<SitePresentation, "id" | "basePath">,
+  date: string,
+) {
+  // Give rapid navigation time to settle before starting speculative requests.
+  const timer = setTimeout(() => {
+    if (globalThis.document?.hidden) return;
+    for (const offset of [-1, 1]) {
+      void client.prefetchQuery(mealQueryOptions(site, shiftMealDate(date, offset)));
+    }
+  }, 200);
+  return () => clearTimeout(timer);
+}
+
+export function useMealQuery(date: string, initial: InitialMeal) {
   const site = useSite();
-  const fallbackError = MEAL_ERROR_MESSAGES.noMealData;
-  const [currentDate, setCurrentDate] = useAtom(currentDateAtom);
-  const formattedDate = formatToDateString(currentDate);
   const queryClient = useQueryClient();
-  const seededInitialData =
-    initialFormattedDate && formattedDate === initialFormattedDate ? (initialData ?? undefined) : undefined;
-
-  const { data: responseData, isLoading } = useQuery({
-    ...mealQueryOptions<T>(site.id, site.basePath, formattedDate),
-    initialData: seededInitialData,
-  });
-
-  const data = responseData?.data ?? null;
-  const isError = responseData?.isError ?? false;
-  const errorMessage = responseData?.error || fallbackError;
+  const { data: result, isLoading, isError, isFetching } = useQuery(mealQueryOptions(site, date, initial));
+  const ready = !isFetching && !isError && result?.isError === false;
 
   useEffect(() => {
-    const prevFormattedDate = formatToDateString(subDays(currentDate, 1));
-    const nextFormattedDate = formatToDateString(addDays(currentDate, 1));
-    void prefetchMealDate<T>(queryClient, site.id, site.basePath, prevFormattedDate);
-    void prefetchMealDate<T>(queryClient, site.id, site.basePath, nextFormattedDate);
-  }, [currentDate, queryClient, site.basePath, site.id]);
-
-  const handlePrevDay = useCallback(() => {
-    setCurrentDate((prevDate) => subDays(prevDate, 1));
-  }, [setCurrentDate]);
-
-  const handleNextDay = useCallback(() => {
-    setCurrentDate((prevDate) => addDays(prevDate, 1));
-  }, [setCurrentDate]);
-
-  const resetToToday = useCallback(() => {
-    setCurrentDate(getMealDisplayDate());
-  }, [setCurrentDate]);
+    if (ready) return scheduleMealPrefetch(queryClient, site, date);
+  }, [date, queryClient, site, ready]);
 
   return {
-    siteId: site.id,
-    apiPath: site.basePath,
-    currentDate,
-    setCurrentDate,
-    formattedDate,
-    data,
+    meals: result?.data?.meals,
     isLoading,
-    isError,
-    errorMessage,
-    handlePrevDay,
-    handleNextDay,
-    resetToToday,
+    isError: isError || result?.isError === true,
+    errorMessage: result?.error || MEAL_ERROR_MESSAGES.noMealData,
   };
 }

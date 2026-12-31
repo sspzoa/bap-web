@@ -1,14 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { API_BASE_URL } from "@/shared/lib/apiBase";
 import {
-  expireSitePreferenceCookies,
   HOME_QUERY_PARAM,
   isDocsPath,
   readSitePreference,
-  readSiteQueryParam,
   SITE_PREFERENCE_COOKIE,
-  SITE_PREFERENCE_COOKIE_OPTIONS,
   SITE_QUERY_PARAM,
+  sitePreferenceCookies,
 } from "@/shared/lib/sitePreference";
 
 function readPreferredSiteId(request: NextRequest): string | null {
@@ -23,6 +21,9 @@ function readPreferredSiteId(request: NextRequest): string | null {
 function isKnownPath(pathname: string): boolean {
   return (
     pathname === "/" ||
+    pathname === "/apple-icon.png" ||
+    pathname === "/og.png" ||
+    pathname.startsWith("/_vercel/") ||
     isDocsPath(pathname) ||
     pathname === "/sitemap.xml" ||
     pathname === "/manifest.webmanifest" ||
@@ -46,9 +47,17 @@ function nextWithHeaders(request: NextRequest, siteId: string | null) {
   });
 }
 
+function withPreference(response: NextResponse, request: NextRequest, siteId: string | null) {
+  const { hostname, protocol } = request.nextUrl;
+  for (const cookie of sitePreferenceCookies(hostname, protocol === "https:", siteId)) {
+    response.headers.append("set-cookie", cookie);
+  }
+  return response;
+}
+
 export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const siteFromQuery = readSiteQueryParam(request.nextUrl.searchParams.get(SITE_QUERY_PARAM));
+  const siteFromQuery = readSitePreference(request.nextUrl.searchParams.get(SITE_QUERY_PARAM));
   const preferredSiteId = readPreferredSiteId(request);
 
   if (pathname.startsWith("/ads/") || pathname.startsWith("/c/")) {
@@ -68,20 +77,11 @@ export function proxy(request: NextRequest) {
   if (pathname === "/" && siteFromQuery) {
     const destination = request.nextUrl.clone();
     destination.searchParams.delete(SITE_QUERY_PARAM);
-    const response = NextResponse.redirect(destination);
-    const secure = request.nextUrl.protocol === "https:";
-    expireSitePreferenceCookies(response.cookies, request.nextUrl.hostname, secure);
-    response.cookies.set(SITE_PREFERENCE_COOKIE, siteFromQuery, {
-      ...SITE_PREFERENCE_COOKIE_OPTIONS,
-      secure,
-    });
-    return response;
+    return withPreference(NextResponse.redirect(destination), request, siteFromQuery);
   }
 
   if (pathname === "/" && request.nextUrl.searchParams.has(HOME_QUERY_PARAM)) {
-    const response = nextWithHeaders(request, null);
-    expireSitePreferenceCookies(response.cookies, request.nextUrl.hostname, request.nextUrl.protocol === "https:");
-    return response;
+    return withPreference(nextWithHeaders(request, null), request, null);
   }
 
   return nextWithHeaders(request, preferredSiteId);

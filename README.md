@@ -20,12 +20,12 @@ bun install --frozen-lockfile
 NEXT_PUBLIC_API_BASE_URL=http://localhost:3001 bun dev   # 기본 :3000
 ```
 
-로컬 API가 3000이면 `NEXT_PUBLIC_API_BASE_URL` 생략 가능 (운영 API 기본값).
+`NEXT_PUBLIC_API_BASE_URL`을 생략하면 운영 API를 사용합니다. 로컬에서 두 서버를 함께 실행하려면 bap-back에서 `PORT=3001 bun start`를 실행하세요.
 
 ```bash
+bun run check    # Biome, TypeScript, bun test
 bun run build
 bun start
-bun run lint
 ```
 
 ## 환경 변수
@@ -56,7 +56,7 @@ bun run lint
 
 ## 홈 카드
 
-800px 미만에서는 학교 카드 안의 이름과 정식 명칭이 한 줄에 나란히 있습니다. 800px 이상에서는 카드 안에서 위아래로 쌓입니다.
+48rem 미만에서는 학교 카드 안의 이름과 정식 명칭이 한 줄에 나란히 있습니다. 48rem 이상에서는 카드 안에서 위아래로 쌓입니다.
 
 ## 라우팅
 
@@ -72,37 +72,42 @@ Next.js 16 **`proxy.ts`** (middleware 대체):
 | `/docs` | → `API_BASE_URL/docs` (Scalar) |
 | `/` + 잘못된 site id | 홈에서 사이트 선택 UI |
 
-클라이언트는 쿠키를 직접 읽지 않고 `useSite()` / `SiteProvider`를 씁니다. 홈으로 가면 `bap-site-id`를 지우고 사이트 선택 UI를 보여 줍니다.
+클라이언트는 쿠키를 직접 읽지 않고 `useSite()` / `SiteProvider`를 씁니다. 홈으로 가면 호스트와 이전 도메인의 `bap-site-id`를 모두 지웁니다. 카탈로그를 불러올 수 없을 때는 저장된 학교를 유지하고 다시 시도할 수 있습니다.
 
 ## 데이터 흐름
 
 ```
 GET / (catalog)           →  layout / 홈 선택 UI / manifest
-GET /{basePath}/{date}    →  TanStack Query (useMealQuery)
+GET {basePath}/{date}     →  TanStack Query (useMealQuery)
 GET /docs (API)           →  Scalar (백엔드가 직접 서빙)
 POST /mcp                 → 에이전트 (프론트가 호출하지 않음)
-SSR initialData           →  오늘 날짜에만 시드 (날짜 변경 시 다른 날 메뉴로 섞이지 않음)
+SSR initialData           →  학교 id와 날짜가 모두 일치할 때만 재사용
 ```
+
+- `getCurrentSite()`가 요청 헤더와 카탈로그를 함께 읽습니다. 페이지, 레이아웃, 메타데이터와 manifest가 같은 규칙으로 사이트를 정합니다.
+- `src/shared/types/index.ts`의 Zod Mini 스키마에서 응답 타입을 추론합니다. 잘못된 기관 정보는 건너뛰고, 요청한 날짜가 아닌 식단이나 손상된 응답은 오류로 처리합니다.
+- `useMealView`는 서울 시각과 각 기관의 `activeUntilHour`를 기준으로 현재 끼니와 날짜를 정합니다. 마지막 끼니가 끝나면 다음 날 첫 끼니로 넘어갑니다. 직접 옮긴 날짜는 날짜 버튼을 눌러 자동 모드로 돌아갈 때까지 유지합니다.
+- TanStack Query의 식단 키는 학교와 날짜로 구분합니다. 서버에서 조회한 시각부터 5분간 해당 값을 재사용하고, 날짜 이동이 200ms 동안 멈추면 양옆 날짜를 미리 읽습니다. 조회에 실패했거나 탭이 숨겨져 있을 때는 사전 조회를 시작하지 않습니다.
+- 모바일 스크롤은 프레임마다 CSS 변수 하나를 갱신해 배경을 섞습니다. 식단 사진과 과거 메뉴 검색은 화면당 하나의 대화상자를 공유합니다. 날짜를 바꾸면 진행 중인 사진 검색을 취소합니다.
 
 ## 디렉터리
 
 ```
 src/
-  app/              App Router (pages, OG, manifest)
+  app/              App Router (page.tsx, OG, manifest)
   shared/
     components/     MealLayout, MealSection, Glass, …
-    hooks/          useMealQuery, useMealData, …
+    hooks/          useMealQuery, useMealView, useMealCarousel
     lib/            catalog, mealService, apiBase, queryKeys
     types/          SitePresentation, PublicDayMenu, …
   sites/
     config.ts       BRAND 상수만
     context.tsx     SiteProvider
-    server.ts       getSiteId() — proxy 헤더
-  proxy.ts          Edge 라우팅·쿠키
+    server.ts       getCurrentSite() — proxy 헤더와 카탈로그
+  proxy.ts          라우팅·쿠키
 public/
   img/              끼니 배경 SVG
   icons/            PWA·favicon
-  ads/<id>/         제휴 배너. mobile.png 320×100, pc.png 728×90
   og.png            OG/Twitter 카드
 ```
 
@@ -124,7 +129,7 @@ public/
 |---|---|
 | 기존 아침·점심·저녁 에셋 재사용 | 없음. presentation이 `/icon/lunch.svg` 등을 가리키면 됨 |
 | 새 끼니 아이콘·배경 | `public/icon`, `public/img`에 파일 추가 후 presentation URL 맞추기 |
-| 메뉴 사진 검색 | 백엔드 `features.foodSearch: true` + `handleExtraRoute`. 프론트 `mealSection`이 플래그만 봄 |
+| 메뉴 사진 검색 | 백엔드 `features.foodSearch: true` + `searchFood`. 프론트 `mealSection`이 플래그만 봄 |
 
 `presentation` 계약은 백엔드 `SitePresentation`과 동일합니다 (`src/shared/types`). 카탈로그에 `id`, `basePath`, `meals[]`가 없으면 `getCatalog()`가 그 사이트를 버립니다.
 
@@ -132,7 +137,7 @@ public/
 
 - Next.js 16, React 19, Tailwind 4
 - TanStack Query (식단 fetch·prefetch)
-- Jotai (`currentDateAtom`만)
+- Zod Mini (API 응답 검증)
 - Wanted Sans (globals.css CDN)
 - Biome (lint/format)
 
@@ -140,12 +145,10 @@ public/
 
 Docker (Bun 빌드, `TZ=Asia/Seoul`). 빌드 시 `NEXT_PUBLIC_API_BASE_URL`과 `NEXT_PUBLIC_ADS_ENABLED`가 bake-in. Dockerfile은 광고 변수를 넣지 않으므로 이미지 기본값은 광고 꺼짐입니다.
 
+Vercel Analytics와 Speed Insights는 `VERCEL=1`인 환경에서만 로드합니다. React Query 개발 도구는 개발 모드에서만 표시합니다.
+
 ## 에이전트·기여
 
 코딩 규칙은 [`AGENTS.md`](./AGENTS.md) 참고.
 
-## 알려진 이슈
-
-- 카탈로그 fetch 실패 시 사이트 선택이 빈 그리드 (에러 UI 없음)
-- 모든 사이트 OG 이미지 공유 (`public/og.png`)
-- React Query Devtools가 prod에서도 마운트됨
+모든 사이트는 `public/og.png`를 공유합니다.
