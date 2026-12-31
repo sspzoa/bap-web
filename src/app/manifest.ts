@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { sitePath } from "@/shared/lib/sitePath";
 import { BRAND } from "@/sites/config";
 import { getCurrentSite } from "@/sites/server";
 
@@ -11,7 +12,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     name,
     short_name: name,
     description,
-    start_url: "/",
+    start_url: site ? sitePath(site) : "/",
     display: "fullscreen",
     orientation: "any",
     lang: "ko",

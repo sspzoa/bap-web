@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo } from "react";
+import { writeSitePreference } from "@/shared/lib/sitePreference";
 import type { SitePresentation } from "@/shared/types/index";
 
 interface SiteContextValue {
@@ -26,6 +27,11 @@ export function SiteProvider({
   catalog: SitePresentation[];
   children: ReactNode;
 }) {
+  // Remember only a real cafeteria. Direct links work even when cookies are disabled.
+  useEffect(() => {
+    if (site) writeSitePreference(site.id);
+  }, [site]);
+
   const value = useMemo(() => ({ siteId, site, catalog }), [siteId, site, catalog]);
 
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;

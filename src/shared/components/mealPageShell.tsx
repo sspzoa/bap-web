@@ -30,19 +30,20 @@ export function MealPageShell({
   wideTrio,
   children,
 }: MealPageShellProps) {
-  const { meals } = useSite();
-  const { scrollContainerRef, backgroundRef, scrollToSlot } = useMealCarousel(meals.length, slotIndex);
+  const site = useSite();
+  const { scrollContainerRef, backgroundRef, scrollToSlot } = useMealCarousel(site.meals.length, slotIndex);
   const handleToday = useCallback(() => {
     scrollToSlot(resetToToday());
   }, [scrollToSlot, resetToToday]);
 
   return (
     <div className="relative flex h-svh items-center justify-center overflow-hidden py-4 md:px-4 md:py-8">
-      <MealBackgroundImages slots={meals} backgroundRef={backgroundRef} slotIndex={slotIndex} />
+      <MealBackgroundImages slots={site.meals} backgroundRef={backgroundRef} slotIndex={slotIndex} />
       <MealDesktopBackground />
       <SiteEdgePanel />
 
-      <div className="relative z-10 flex h-full max-h-[900px] w-full max-w-[1500px] flex-col-reverse gap-4 md:flex-col md:px-4">
+      <main className="relative z-10 flex h-full max-h-[900px] w-full max-w-[1500px] flex-col-reverse gap-4 md:flex-col md:px-4">
+        <h1 className="sr-only">{site.name}</h1>
         <MealNavigationBar date={date} moveDay={moveDay} onResetToToday={handleToday} />
 
         {isLoading && (
@@ -59,7 +60,7 @@ export function MealPageShell({
           {children}
         </div>
         <MealAdBanner placement="desktop" flush desktopSpan={bottomAdSpan} />
-      </div>
+      </main>
     </div>
   );
 }
