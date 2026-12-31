@@ -1,4 +1,4 @@
-import type { MealSlotMeta } from "@/shared/types/index";
+import type { MealSlotMeta, SitePresentation } from "@/shared/types/index";
 import { getSeoulDateTime, shiftMealDate } from "@/shared/utils/dateUtils";
 
 export interface MealTiming {
@@ -25,4 +25,20 @@ export function getMealSchedule(slots: MealSlotMeta[], now = new Date()) {
 
 export function getMealTiming(slots: MealSlotMeta[], now = new Date()): MealTiming {
   return getMealSchedule(slots, now).timing;
+}
+
+/** Refresh every row at the earliest cutoff. Midnight changes the label even if the query key stays the same. */
+export function getPreviewSchedule(catalog: SitePresentation[], now = new Date()) {
+  const today = getSeoulDateTime(now).date;
+  let delayMs = 24 * HOUR_MS;
+  const entries = catalog.flatMap((site) => {
+    const schedule = getMealSchedule(site.meals, now);
+    delayMs = Math.min(delayMs, schedule.delayMs);
+    const { date, slotIndex } = schedule.timing;
+    const slot = site.meals[slotIndex];
+    if (!slot) return [];
+    const label = date === today ? slot.title : `내일 ${slot.title}`;
+    return [{ site, date, slot, label }];
+  });
+  return { entries, delayMs };
 }

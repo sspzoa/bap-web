@@ -30,6 +30,8 @@ describe("catalog boundary", () => {
         { ...site, meals: [] },
         { ...site, meals: [slot, slot] },
         { ...site, basePath: "/other" },
+        { ...site, campus: "" },
+        { ...site, campus: "  " },
         { ...site, meals: [{ ...slot, activeUntilHour: 26 }] },
         { ...site, extra: "ignored" },
         { ...site, name: "duplicate" },
@@ -46,7 +48,7 @@ describe("catalog boundary", () => {
 });
 
 test("web addresses must be safe, distinct paths and can differ from the API provider prefix", () => {
-  const nested = { ...site, webPath: "/campus/hall/1f", seoTitle: "학교 1층 학식" };
+  const nested = { ...site, campus: "학교 서울캠퍼스", webPath: "/campus/hall/1f", seoTitle: "학교 1층 학식" };
   const duplicate = { ...nested, id: "duplicate", basePath: "/duplicate" };
   const invalid = ["//other.example", "https://other.example", "/../docs", "/path?x=1", "/path#y", "/a//b", "/a/"];
   for (const webPath of invalid) expect(parseCatalog({ providers: [{ ...site, webPath }] })).toEqual([]);

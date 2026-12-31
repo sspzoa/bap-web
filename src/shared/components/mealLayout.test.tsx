@@ -28,7 +28,7 @@ const site: SitePresentation = {
 function renderMeals(result: MealFetchResult) {
   const initial = { siteId: site.id, date: "2027-01-01", result, fetchedAt: Date.now() };
   return renderToStaticMarkup(
-    <SiteProvider siteId={site.id} site={site} catalog={[site]}>
+    <SiteProvider site={site} catalog={[site]}>
       <QueryClientProvider client={new QueryClient()}>
         <MealLayout initial={initial} initialSlotIndex={1} />
       </QueryClientProvider>
@@ -36,7 +36,7 @@ function renderMeals(result: MealFetchResult) {
   );
 }
 
-test("screen readers can identify the cafeteria without a visible title bar", () => {
+test("the cafeteria name is the page heading, ahead of the meals", () => {
   const html = renderMeals({ data: null, isError: true, error: "식단 정보가 없어요" });
   expect(html.match(/<h1\b/g)).toHaveLength(1);
   expect(html).toContain(`<h1 class="sr-only">${site.name}</h1>`);
@@ -67,7 +67,8 @@ test("SSR displays the requested date and all catalog slots in order even when o
   expect(html.indexOf('data-id="early"')).toBeLessThan(html.indexOf('data-id="late"'));
   expect(html).toContain("식단 운영이 없어요");
   expect(html).toContain("새해떡국");
-  expect(html).not.toContain('aria-haspopup="dialog"');
+  // Without food search, dishes are plain text rather than buttons that open a photo.
+  expect(html.slice(html.indexOf('data-id="early"'))).not.toContain('aria-haspopup="dialog"');
 });
 
 test("SSR keeps the API's error distinct from a missing meal slot", () => {
@@ -93,7 +94,7 @@ test("a card photo uses the selected day, while a matching food name still shows
     date: "2024-02-29",
   });
   const historical = renderToStaticMarkup(
-    <SiteProvider siteId={site.id} site={searchable} catalog={[searchable]}>
+    <SiteProvider site={searchable} catalog={[searchable]}>
       <QueryClientProvider client={client}>
         <ImagePopup request={{ kind: "search", foodName: "점심" }} onClose={() => {}} />
       </QueryClientProvider>

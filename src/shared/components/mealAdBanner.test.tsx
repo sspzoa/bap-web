@@ -2,11 +2,24 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MealAdBanner, MealAdsProvider } from "@/shared/components/mealAdBanner";
 import { SiteSelectView } from "@/shared/components/siteSelectView";
+import type { SitePresentation } from "@/shared/types/index";
 import { SiteProvider } from "@/sites/context";
 
 function renderMealAds(siteId: string | null) {
+  const site: SitePresentation | null = siteId
+    ? {
+        id: siteId,
+        basePath: `/${siteId}`,
+        name: "학식",
+        schoolName: "학교",
+        keywords: [],
+        description: "",
+        features: { foodSearch: false },
+        meals: [],
+      }
+    : null;
   return renderToStaticMarkup(
-    <SiteProvider siteId={siteId} site={null} catalog={[]}>
+    <SiteProvider site={site} catalog={site ? [site] : []}>
       <MealAdsProvider>
         <MealAdBanner placement="mobile" mealId="lunch" flush />
         <MealAdBanner placement="desktop" flush />
@@ -67,7 +80,7 @@ describe("MealAdBanner", () => {
 describe("SiteSelectView", () => {
   test("home has no ad slot", () => {
     const html = renderToStaticMarkup(
-      <SiteProvider siteId={null} site={null} catalog={[]}>
+      <SiteProvider site={null} catalog={[]}>
         <SiteSelectView />
       </SiteProvider>,
     );

@@ -43,7 +43,12 @@ Pair repo: **bap-back** (API). Default API: `https://api.밥.net` / `https://api
 | `src/shared/lib/catalog.ts` | `GET /` catalog (60s revalidate) |
 | `src/shared/lib/mealService.ts` | Meal fetch + kdmhs search |
 | `src/shared/hooks/useMealQuery.ts` | Client meal query + prefetch |
-| `src/shared/components/siteSelectView.tsx` | Site picker (home). 카탈로그 조회 실패 시 기존 선택 유지 |
+| `src/shared/components/siteSelectView.tsx` | Site picker (home), one card per campus. 카탈로그 조회 실패 시 기존 선택 유지 |
+| `src/shared/components/siteSwitcher.tsx` | Phone header with the cafeteria name + switcher sheet |
+| `src/shared/components/siteMenuList.tsx` | Cafeteria rows shared by home and the sheet |
+| `src/shared/hooks/useMealPreviews.ts` | A single clock and the shared meal cache for menu previews |
+| `src/shared/hooks/useSiteSheet.ts` | Dialog focus, pointer gestures and dismissal |
+| `src/shared/lib/campus.ts` | Groups the catalog by `campus` (falls back to `schoolName`) |
 | `src/shared/lib/sitePreference.ts` | 저장된 식당 선택, `/?home=1`은 쿠키 무시·삭제 |
 | `src/app/[...path]/page.tsx` | 식당별 `webPath`와 카탈로그를 대조해 식단과 검색 메타데이터 제공 |
 | `src/sites/config.ts` | `BRAND` (`version` 포함) |
@@ -63,11 +68,11 @@ bun run check    # lint, typecheck, bun test
 
 | Surface | Source |
 |---|---|
-| `/` picker, home, edge panel, manifest | `GET /` (`getCatalog`) |
+| `/` picker, home, switcher sheet, manifest | `GET /` (`getCatalog`) |
 | API docs | Backend Scalar (`API_BASE_URL/docs`) |
 | MCP tools | `POST /mcp` on the API — not called from this app |
 
-Do **not** add `src/sites/{id}/`, a `SITES` map, or hardcoded `/kdmhs` paths. If new meal art is required, add files under `public/icon` and `public/img` and point `presentation.meals` at those URLs. `features.foodSearch` toggles search UI; the search HTTP route lives on the API.
+Do **not** add `src/sites/{id}/`, a `SITES` map, or hardcoded `/kdmhs` paths. If new meal art is required, add files under `public/icon` and `public/img` and point `presentation.meals` at those URLs (drawing rules: [README](./README.md#배경-그림)). Ship the web before the API in that release. `features.foodSearch` toggles search UI; the search HTTP route lives on the API.
 
 Walkthrough: [README.md](./README.md#새-사이트-추가) · [bap-back](https://github.com/sspzoa/bap-back#새-프로바이더-추가) · [api.밥.net/docs](https://api.밥.net/docs).
 

@@ -4,9 +4,10 @@ import { MealAdBanner } from "@/shared/components/mealAdBanner";
 import { MealBackgroundImages } from "@/shared/components/mealBackgroundImages";
 import { MealDesktopBackground } from "@/shared/components/mealDesktopBackground";
 import { MealNavigationBar } from "@/shared/components/mealNavigationBar";
-import { SiteEdgePanel } from "@/shared/components/siteEdgePanel";
+import { SiteSwitcher } from "@/shared/components/siteSwitcher";
 import { useMealCarousel } from "@/shared/hooks/useMealCarousel";
 import type { DesktopAdSpan } from "@/shared/lib/adSlot";
+import { eveningArt } from "@/shared/lib/campus";
 import { useSite } from "@/sites/context";
 
 interface MealPageShellProps {
@@ -31,19 +32,21 @@ export function MealPageShell({
   children,
 }: MealPageShellProps) {
   const site = useSite();
+  const desktopArt = eveningArt(site);
   const { scrollContainerRef, backgroundRef, scrollToSlot } = useMealCarousel(site.meals.length, slotIndex);
   const handleToday = useCallback(() => {
     scrollToSlot(resetToToday());
   }, [scrollToSlot, resetToToday]);
 
   return (
-    <div className="relative flex h-svh items-center justify-center overflow-hidden py-4 md:px-4 md:py-8">
+    <div className="relative flex h-svh items-center justify-center overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pb-4 md:px-4 md:py-8">
       <MealBackgroundImages slots={site.meals} backgroundRef={backgroundRef} slotIndex={slotIndex} />
-      <MealDesktopBackground />
-      <SiteEdgePanel />
+      {desktopArt && <MealDesktopBackground src={desktopArt} />}
 
       <main className="relative z-10 flex h-full max-h-[900px] w-full max-w-[1500px] flex-col-reverse gap-4 md:flex-col md:px-4">
         <h1 className="sr-only">{site.name}</h1>
+        {/* Phones stack from the bottom up, so the last item is the top of the screen. */}
+        <SiteSwitcher className="-mb-2 order-last md:hidden" />
         <MealNavigationBar date={date} moveDay={moveDay} onResetToToday={handleToday} />
 
         {isLoading && (

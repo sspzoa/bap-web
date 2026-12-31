@@ -2,6 +2,7 @@ import { permanentRedirect, redirect } from "next/navigation";
 import { JsonLd, pageMetadata } from "@/app/seo";
 import { SiteSelectView } from "@/shared/components/siteSelectView";
 import { findSite, getCatalog } from "@/shared/lib/catalog";
+import QueryProvider from "@/shared/lib/provider";
 import { sitePath } from "@/shared/lib/sitePath";
 import { HOME_QUERY_PARAM, readSitePreference, SITE_QUERY_PARAM } from "@/shared/lib/sitePreference";
 import { SiteProvider } from "@/sites/context";
@@ -37,9 +38,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
     redirect(preserveQuery(sitePath(site), query));
   }
   return (
-    <SiteProvider siteId={null} site={null} catalog={catalog}>
+    <SiteProvider site={null} catalog={catalog}>
       <JsonLd catalog={catalog} />
-      <SiteSelectView />
+      <QueryProvider>
+        <SiteSelectView />
+      </QueryProvider>
     </SiteProvider>
   );
 }

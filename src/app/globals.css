@@ -13,24 +13,10 @@ body {
   text-shadow: 0 0 12px rgba(0, 0, 0, 0.1);
   user-select: none;
   -ms-overflow-style: none;
-  background: var(--background);
+  background: #1f2560;
   color: white;
 }
 
 ::-webkit-scrollbar {
   display: none;
-}
-
-:root {
-  --background: #ffffff;
-}
-
-@theme inline {
-  --color-background: var(--background);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-  }
 }

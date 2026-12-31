@@ -5,48 +5,27 @@ import { writeSitePreference } from "@/shared/lib/sitePreference";
 import type { SitePresentation } from "@/shared/types/index";
 
 interface SiteContextValue {
-  siteId: string | null;
   site: SitePresentation | null;
   catalog: SitePresentation[];
 }
 
 const SiteContext = createContext<SiteContextValue>({
-  siteId: null,
   site: null,
   catalog: [],
 });
 
-export function SiteProvider({
-  siteId,
-  site,
-  catalog,
-  children,
-}: {
-  siteId: string | null;
-  site: SitePresentation | null;
-  catalog: SitePresentation[];
-  children: ReactNode;
-}) {
-  // Remember only a real cafeteria. Direct links work even when cookies are disabled.
+export function SiteProvider({ site, catalog, children }: SiteContextValue & { children: ReactNode }) {
+  // A catalog outage must not forget a saved choice.
   useEffect(() => {
-    if (site) writeSitePreference(site.id);
-  }, [site]);
+    if (site || catalog.length) writeSitePreference(site?.id ?? null);
+  }, [site, catalog.length]);
 
-  const value = useMemo(() => ({ siteId, site, catalog }), [siteId, site, catalog]);
-
+  const value = useMemo(() => ({ site, catalog }), [site, catalog]);
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
 }
 
 export function useOptionalSiteId(): string | null {
-  return useContext(SiteContext).siteId;
-}
-
-export function useSiteId(): string {
-  const siteId = useOptionalSiteId();
-  if (!siteId) {
-    throw new Error("useSiteId must be used within a resolved site");
-  }
-  return siteId;
+  return useContext(SiteContext).site?.id ?? null;
 }
 
 export function useSite(): SitePresentation {
