@@ -45,13 +45,9 @@ export function sitePreferenceCookies(hostname: string, secure: boolean, siteId:
   return [...legacy, current];
 }
 
-export function clearSitePreferenceCookie(): void {
+export function writeSitePreference(siteId: string | null): void {
   const { hostname, protocol } = window.location;
-  for (const cookie of sitePreferenceCookies(hostname, protocol === "https:", null)) {
+  for (const cookie of sitePreferenceCookies(hostname, protocol === "https:", siteId)) {
     document.cookie = cookie;
   }
-}
-
-export function sitePreferenceHref(siteId: string): string {
-  return `/?${SITE_QUERY_PARAM}=${encodeURIComponent(siteId)}`;
 }

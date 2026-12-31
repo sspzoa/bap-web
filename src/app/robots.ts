@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: `${BRAND.url}/sitemap.xml`,
+    sitemap: new URL("/sitemap.xml", BRAND.url).href,
   };
 }

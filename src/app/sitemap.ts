@@ -1,22 +1,11 @@
 import type { MetadataRoute } from "next";
-import { API_BASE_URL_DISPLAY } from "@/shared/lib/apiBase";
-import { BRAND } from "@/sites/config";
+import { getCatalog } from "@/shared/lib/catalog";
+import { siteUrl } from "@/shared/lib/sitePath";
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
+export const dynamic = "force-dynamic";
 
-  return [
-    {
-      url: BRAND.url,
-      lastModified: now,
-      changeFrequency: "daily",
-      priority: 1,
-    },
-    {
-      url: `${API_BASE_URL_DISPLAY}/docs`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.4,
-    },
-  ];
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const catalog = await getCatalog();
+  if (!catalog.length) throw new Error("Cannot publish a sitemap without the cafeteria catalog");
+  return [{ url: siteUrl() }, ...catalog.map((site) => ({ url: siteUrl(site) }))];
 }

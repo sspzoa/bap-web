@@ -3,7 +3,8 @@
 import { LayoutGrid } from "lucide-react";
 import { memo, useId, useRef, useState } from "react";
 import Glass from "@/shared/components/common/glass";
-import { HOME_HREF, sitePreferenceHref } from "@/shared/lib/sitePreference";
+import { sitePath } from "@/shared/lib/sitePath";
+import { HOME_HREF } from "@/shared/lib/sitePreference";
 import { useCatalog, useSiteId } from "@/sites/context";
 
 const SWIPE_THRESHOLD = 40;
@@ -89,7 +90,7 @@ export const SiteEdgePanel = memo(function SiteEdgePanel() {
             <a
               key={site.id}
               aria-current={site.id === siteId ? "page" : undefined}
-              href={sitePreferenceHref(site.id)}
+              href={sitePath(site)}
               onClick={
                 site.id === siteId
                   ? (event) => {

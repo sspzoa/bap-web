@@ -14,12 +14,12 @@ function setCookieHeaders(response: Response) {
 }
 
 describe("proxy", () => {
-  test("/?site= sets the preference cookie and redirects home", async () => {
+  test("legacy site links reach the catalog page before selecting or setting a cookie", () => {
     const response = proxy(request(`/?${SITE_QUERY_PARAM}=kdmhs`));
 
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost/");
-    expect(setCookieHeaders(response).join("\n")).toContain(`${SITE_PREFERENCE_COOKIE}=kdmhs`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(setCookieHeaders(response)).toHaveLength(0);
   });
 
   test("/?home=1 expires the preference cookie and ignores the leftover site", async () => {
@@ -58,11 +58,13 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
-  test("has no ads.txt exception, so /ads.txt goes home like any unknown path", () => {
-    const response = proxy(request("/ads.txt"));
-
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost/");
+  test("an explicit path wins over a saved site, even when the path is unknown", () => {
+    for (const path of ["/example/cafe", "/example/hall/1f", "/unknown", "/ads.txt"]) {
+      const response = proxy(request(path, "other"));
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-request-x-site-id")).toBeNull();
+      expect(response.headers.get("x-middleware-request-x-pathname")).toBe(path);
+    }
   });
 
   test("forwards the cookie as x-site-id on /", async () => {
@@ -73,18 +75,11 @@ describe("proxy", () => {
   });
 });
 
-test("replaces the host preference and expires its legacy domain counterpart on the same response", () => {
-  const set = proxy(new NextRequest("https://xn--rh3b.net/?site=sample&via=share"));
-  expect(set.headers.get("location")).toBe("https://xn--rh3b.net/?via=share");
-  const cookies = setCookieHeaders(set);
-  expect(cookies).toHaveLength(2);
-  expect(cookies[0]).toContain("Max-Age=0");
-  expect(cookies[0]).toContain("Domain=.xn--rh3b.net");
-  expect(cookies[1]).toContain("bap-site-id=sample;");
-  expect(cookies[1]).not.toContain("Domain");
-  const reset = proxy(new NextRequest("https://xn--rh3b.net/?home=1"));
-  expect(setCookieHeaders(reset)).toHaveLength(2);
-  expect(setCookieHeaders(reset).every((cookie) => cookie.includes("Max-Age=0"))).toBe(true);
+test("docs still redirect to the API and the manifest retains the saved preference", () => {
+  const docs = proxy(request("/docs", "other"));
+  expect(new URL(docs.headers.get("location")!).pathname).toBe("/docs");
+  const manifest = proxy(request("/manifest.webmanifest", "other"));
+  expect(manifest.headers.get("x-middleware-request-x-site-id")).toBe("other");
 });
 
 test("ignores malformed site values before setting cookies or forwarding headers", () => {

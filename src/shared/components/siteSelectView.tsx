@@ -3,11 +3,11 @@
 import { useEffect } from "react";
 import Glass from "@/shared/components/common/glass";
 import { MealDesktopBackground } from "@/shared/components/mealDesktopBackground";
-import { SiteSelectLink } from "@/shared/components/siteSelectLink";
 import { API_BASE_URL } from "@/shared/lib/apiBase";
-import { clearSitePreferenceCookie, HOME_QUERY_PARAM } from "@/shared/lib/sitePreference";
+import { sitePath } from "@/shared/lib/sitePath";
+import { HOME_QUERY_PARAM, writeSitePreference } from "@/shared/lib/sitePreference";
 import { BRAND } from "@/sites/config";
-import { useCatalog, useOptionalSiteId } from "@/sites/context";
+import { useCatalog } from "@/sites/context";
 
 const footerLinks = [
   { href: `${API_BASE_URL}/docs`, label: "API 문서" },
@@ -20,17 +20,16 @@ const linkClassName = "underline underline-offset-2 duration-100 active:opacity-
 
 export function SiteSelectView() {
   const catalog = useCatalog();
-  const currentSiteId = useOptionalSiteId();
 
   useEffect(() => {
-    if (catalog.length > 0) clearSitePreferenceCookie();
+    if (catalog.length > 0) writeSitePreference(null);
     if (new URLSearchParams(window.location.search).has(HOME_QUERY_PARAM)) {
       window.history.replaceState(null, "", "/");
     }
   }, [catalog.length]);
 
   return (
-    <div className="relative flex min-h-svh flex-col overflow-x-hidden p-4">
+    <main className="relative flex min-h-svh flex-col overflow-x-hidden p-4">
       <MealDesktopBackground className="fixed inset-0 h-full w-full" />
 
       <div className="z-10 flex flex-1 flex-col items-center justify-center">
@@ -54,14 +53,13 @@ export function SiteSelectView() {
             <div className="grid w-full grid-cols-1 gap-3 md:grid-cols-3">
               {catalog.map((site) => {
                 const showSchoolName = site.schoolName !== site.name;
-                const isCurrent = site.id === currentSiteId;
 
                 return (
-                  <SiteSelectLink key={site.id} siteId={site.id} className="block h-full">
+                  <a key={site.id} href={sitePath(site)} className="block h-full">
                     <Glass
                       className={`flex h-full w-full cursor-pointer items-center gap-3 px-5 py-4 transition-transform duration-100 active:scale-[0.98] active:opacity-80 max-[360px]:gap-2 max-[360px]:px-3 md:flex-col md:justify-center md:gap-1 md:p-5 ${
                         showSchoolName ? "justify-between" : "justify-center"
-                      } ${isCurrent ? "bg-white/30" : ""}`}>
+                      }`}>
                       <p className="shrink-0 font-bold text-[18px] tracking-tight md:text-[20px]">{site.name}</p>
                       {showSchoolName && (
                         <p className="min-w-0 break-keep text-right text-[13px] leading-snug opacity-55 md:text-center md:text-[14px]">
@@ -69,7 +67,7 @@ export function SiteSelectView() {
                         </p>
                       )}
                     </Glass>
-                  </SiteSelectLink>
+                  </a>
                 );
               })}
             </div>
@@ -111,6 +109,6 @@ export function SiteSelectView() {
           </footer>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

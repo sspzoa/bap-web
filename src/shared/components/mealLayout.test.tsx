@@ -36,6 +36,13 @@ function renderMeals(result: MealFetchResult) {
   );
 }
 
+test("screen readers can identify the cafeteria without a visible title bar", () => {
+  const html = renderMeals({ data: null, isError: true, error: "식단 정보가 없어요" });
+  expect(html.match(/<h1\b/g)).toHaveLength(1);
+  expect(html).toContain(`<h1 class="sr-only">${site.name}</h1>`);
+  expect(html.indexOf("<h1")).toBeLessThan(html.indexOf("<h2"));
+});
+
 test("SSR displays the requested date and all catalog slots in order even when one meal is missing", () => {
   const html = renderMeals({
     data: {

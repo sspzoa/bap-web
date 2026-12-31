@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Product
 
-Cookie-based multi-tenant meal app. One home UI for all schools; backend catalog drives names, meal slots, icons, backgrounds, and feature flags.
+URL-based multi-tenant meal app with a remembered home preference. One home UI for all schools; backend catalog drives names, meal slots, icons, backgrounds, and feature flags.
 
 Pair repo: **bap-back** (API). Default API: `https://api.밥.net` / `https://api.xn--rh3b.net`.
 
@@ -39,12 +39,13 @@ Pair repo: **bap-back** (API). Default API: `https://api.밥.net` / `https://api
 
 | Path | Role |
 |---|---|
-| `src/proxy.ts` | Cookie → redirect / headers |
+| `src/proxy.ts` | Home preference and headers, docs redirect |
 | `src/shared/lib/catalog.ts` | `GET /` catalog (60s revalidate) |
 | `src/shared/lib/mealService.ts` | Meal fetch + kdmhs search |
 | `src/shared/hooks/useMealQuery.ts` | Client meal query + prefetch |
 | `src/shared/components/siteSelectView.tsx` | Site picker (home). 카탈로그 조회 실패 시 기존 선택 유지 |
-| `src/shared/lib/sitePreference.ts` | `/?site=` 설정, `/?home=1`은 쿠키 무시·삭제 |
+| `src/shared/lib/sitePreference.ts` | 저장된 식당 선택, `/?home=1`은 쿠키 무시·삭제 |
+| `src/app/[...path]/page.tsx` | 식당별 `webPath`와 카탈로그를 대조해 식단과 검색 메타데이터 제공 |
 | `src/sites/config.ts` | `BRAND` (`version` 포함) |
 | `public/og.png` | Static OG (served by `ogCard.tsx`) |
 

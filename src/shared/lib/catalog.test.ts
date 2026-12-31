@@ -44,3 +44,11 @@ describe("catalog boundary", () => {
     for (const value of [null, {}, { providers: false }, { providers: [] }]) expect(parseCatalog(value)).toEqual([]);
   });
 });
+
+test("web addresses must be safe, distinct paths and can differ from the API provider prefix", () => {
+  const nested = { ...site, webPath: "/campus/hall/1f", seoTitle: "학교 1층 학식" };
+  const duplicate = { ...nested, id: "duplicate", basePath: "/duplicate" };
+  const invalid = ["//other.example", "https://other.example", "/../docs", "/path?x=1", "/path#y", "/a//b", "/a/"];
+  for (const webPath of invalid) expect(parseCatalog({ providers: [{ ...site, webPath }] })).toEqual([]);
+  expect(parseCatalog({ providers: [nested, duplicate] })).toEqual([nested]);
+});

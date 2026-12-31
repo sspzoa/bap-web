@@ -20,6 +20,8 @@ export const siteSchema = z
     name: nonEmpty,
     schoolName: nonEmpty,
     basePath: nonEmpty,
+    webPath: z.optional(z.string().check(z.regex(/^(?:\/[a-zA-Z0-9_-]+)+$/))),
+    seoTitle: z.optional(nonEmpty),
     description: z.string(),
     keywords: z.array(z.string()),
     googleSiteVerification: z.optional(z.string()),

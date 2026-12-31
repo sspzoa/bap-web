@@ -1,25 +1,45 @@
-import MealLayout from "@/shared/components/mealLayout";
+import { permanentRedirect, redirect } from "next/navigation";
+import { JsonLd, pageMetadata } from "@/app/seo";
 import { SiteSelectView } from "@/shared/components/siteSelectView";
-import { getMealDataServerSide } from "@/shared/lib/mealService";
-import QueryProvider from "@/shared/lib/provider";
-import { getMealTiming } from "@/shared/utils/mealTimingUtils";
+import { findSite, getCatalog } from "@/shared/lib/catalog";
+import { sitePath } from "@/shared/lib/sitePath";
+import { HOME_QUERY_PARAM, readSitePreference, SITE_QUERY_PARAM } from "@/shared/lib/sitePreference";
+import { SiteProvider } from "@/sites/context";
 import { getCurrentSite } from "@/sites/server";
 
-export default async function Page() {
-  const { site } = await getCurrentSite();
-  if (!site) {
-    return <SiteSelectView />;
-  }
+export async function generateMetadata() {
+  const catalog = await getCatalog();
+  return pageMetadata(
+    undefined,
+    catalog.flatMap((site) => site.googleSiteVerification ?? []),
+  );
+}
 
-  const { date, slotIndex } = getMealTiming(site.meals);
-  const result = await getMealDataServerSide(site.basePath, date);
+type Query = Record<string, string | string[] | undefined>;
+
+function preserveQuery(path: string, query: Query) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (key === SITE_QUERY_PARAM || key === HOME_QUERY_PARAM || value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value]) params.append(key, item);
+  }
+  return params.size ? `${path}?${params}` : path;
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
+  const [{ site, catalog }, query] = await Promise.all([getCurrentSite(), searchParams]);
+  const legacy = query[SITE_QUERY_PARAM];
+  if (legacy !== undefined && !(HOME_QUERY_PARAM in query)) {
+    const selected = findSite(catalog, readSitePreference(Array.isArray(legacy) ? legacy[0] : legacy));
+    if (selected) permanentRedirect(preserveQuery(sitePath(selected), query));
+  } else if (site) {
+    // Cookie preferences are temporary and must never become a permanent redirect for "/".
+    redirect(preserveQuery(sitePath(site), query));
+  }
   return (
-    <QueryProvider key={site.id}>
-      <MealLayout
-        key={date}
-        initial={{ siteId: site.id, date, result, fetchedAt: Date.now() }}
-        initialSlotIndex={slotIndex}
-      />
-    </QueryProvider>
+    <SiteProvider siteId={null} site={null} catalog={catalog}>
+      <JsonLd catalog={catalog} />
+      <SiteSelectView />
+    </SiteProvider>
   );
 }
