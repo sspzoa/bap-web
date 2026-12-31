@@ -76,7 +76,10 @@ export const SiteEdgePanel = memo(function SiteEdgePanel() {
           <LayoutGrid size={14} strokeWidth={2.5} />
         </button>
 
-        <Glass id={panelId} inert={!isOpen} className="!rounded-r-none flex w-[220px] flex-col gap-2 border-r-0 p-3">
+        <Glass
+          id={panelId}
+          inert={!isOpen}
+          className="!rounded-r-none flex max-h-[calc(100svh-2rem)] w-[220px] flex-col gap-2 overscroll-y-contain border-r-0 p-3">
           <a
             href={HOME_HREF}
             className="rounded-[12px] px-3 py-3 text-left duration-100 active:scale-[0.98] active:opacity-70">

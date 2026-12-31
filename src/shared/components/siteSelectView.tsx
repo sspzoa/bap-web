@@ -59,12 +59,12 @@ export function SiteSelectView() {
                 return (
                   <SiteSelectLink key={site.id} siteId={site.id} className="block h-full">
                     <Glass
-                      className={`flex h-full w-full cursor-pointer items-center gap-3 px-5 py-4 transition-transform duration-100 active:scale-[0.98] active:opacity-80 md:flex-col md:justify-center md:gap-1 md:p-5 ${
+                      className={`flex h-full w-full cursor-pointer items-center gap-3 px-5 py-4 transition-transform duration-100 active:scale-[0.98] active:opacity-80 max-[360px]:gap-2 max-[360px]:px-3 md:flex-col md:justify-center md:gap-1 md:p-5 ${
                         showSchoolName ? "justify-between" : "justify-center"
                       } ${isCurrent ? "bg-white/30" : ""}`}>
                       <p className="shrink-0 font-bold text-[18px] tracking-tight md:text-[20px]">{site.name}</p>
                       {showSchoolName && (
-                        <p className="min-w-0 text-right text-[13px] leading-snug opacity-55 md:text-center md:text-[14px]">
+                        <p className="min-w-0 break-keep text-right text-[13px] leading-snug opacity-55 md:text-center md:text-[14px]">
                           {site.schoolName}
                         </p>
                       )}
