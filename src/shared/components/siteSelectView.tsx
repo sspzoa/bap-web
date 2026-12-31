@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import Glass from "@/shared/components/common/glass";
-import { MealDesktopBackground } from "@/shared/components/mealDesktopBackground";
+import { MealBackgroundLayer } from "@/shared/components/mealBackgroundLayer";
+import { SiteMenuList } from "@/shared/components/siteMenuList";
+import { useMealPreviews } from "@/shared/hooks/useMealPreviews";
 import { API_BASE_URL } from "@/shared/lib/apiBase";
-import { sitePath } from "@/shared/lib/sitePath";
-import { HOME_QUERY_PARAM, writeSitePreference } from "@/shared/lib/sitePreference";
+import { type Campus, eveningArt, groupByCampus } from "@/shared/lib/campus";
+import { HOME_QUERY_PARAM } from "@/shared/lib/sitePreference";
+import type { MealPreview } from "@/shared/utils/mealSummary";
 import { BRAND } from "@/sites/config";
 import { useCatalog } from "@/sites/context";
 
@@ -16,98 +19,101 @@ const footerLinks = [
   { href: BRAND.github.api, label: "백엔드 기여하기" },
 ] as const;
 
-const linkClassName = "underline underline-offset-2 duration-100 active:opacity-70";
+const maintainers = ["sspzoa", "vvcnyy"] as const;
+
+const linkClassName = "underline underline-offset-2 duration-100 hover:opacity-80 active:opacity-70";
+
+/** A window onto one campus, with its cafeterias listed below the scene. */
+function CampusCard({ campus, previews }: { campus: Campus; previews: ReadonlyMap<string, MealPreview> }) {
+  const titleId = useId();
+  const art = eveningArt(campus.sites[0]);
+
+  return (
+    <section aria-labelledby={titleId}>
+      <Glass className="flex h-full flex-col">
+        <div className="relative min-h-[160px] flex-1 md:min-h-[250px]">
+          {art && <MealBackgroundLayer src={art} alt="" position="50% 85%" />}
+          <div className="relative px-5 py-4">
+            <h2 id={titleId} className="font-bold text-[20px] leading-7 tracking-tight md:text-[24px] md:leading-8">
+              {campus.name}
+            </h2>
+            {campus.sites.length > 1 && (
+              <p className="font-medium text-[14px] opacity-80">식당 {campus.sites.length}곳</p>
+            )}
+          </div>
+        </div>
+        <SiteMenuList sites={campus.sites} previews={previews} className="p-2" />
+      </Glass>
+    </section>
+  );
+}
+
+function CampusList() {
+  const catalog = useCatalog();
+  const previews = useMealPreviews(catalog);
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+      {groupByCampus(catalog).map((campus) => (
+        <CampusCard key={campus.name} campus={campus} previews={previews} />
+      ))}
+    </div>
+  );
+}
 
 export function SiteSelectView() {
   const catalog = useCatalog();
 
   useEffect(() => {
-    if (catalog.length > 0) writeSitePreference(null);
     if (new URLSearchParams(window.location.search).has(HOME_QUERY_PARAM)) {
       window.history.replaceState(null, "", "/");
     }
-  }, [catalog.length]);
+  }, []);
 
   return (
-    <main className="relative flex min-h-svh flex-col overflow-x-hidden p-4">
-      <MealDesktopBackground className="fixed inset-0 h-full w-full" />
+    <main className="relative flex min-h-svh flex-col overflow-x-hidden px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-6 md:p-8">
+      <MealBackgroundLayer src="/img/home.svg" alt="" position="50% 0%" className="fixed inset-0 h-full w-full" />
 
-      <div className="z-10 flex flex-1 flex-col items-center justify-center">
-        <div className="flex w-full max-w-[600px] flex-col items-center gap-8 md:max-w-[960px]">
-          <div className="flex flex-col items-center gap-2">
-            <div className="flex items-baseline gap-2">
-              <h1 className="font-bold text-[40px] tracking-tight">{BRAND.title}</h1>
-              <span className="font-medium text-[14px] tabular-nums opacity-40">v{BRAND.version}</span>
-            </div>
-            <p className="text-[16px] opacity-60">오늘 메뉴를 한곳에서 확인하세요</p>
+      <div className="z-10 m-auto flex w-full max-w-[480px] flex-col gap-5 md:max-w-[1040px] md:gap-7">
+        <header className="px-1">
+          <h1 className="font-bold text-[40px] leading-tight tracking-tight md:text-[48px]">{BRAND.title}</h1>
+          <p className="text-[16px] opacity-75 md:text-[18px]">오늘 메뉴를 한곳에서 확인하세요</p>
+        </header>
+
+        {catalog.length === 0 ? (
+          <div role="status" className="flex flex-col items-center gap-3 py-16 text-center">
+            <p>식당 목록을 불러오지 못했어요.</p>
+            <button type="button" className={linkClassName} onClick={() => window.location.reload()}>
+              다시 시도
+            </button>
           </div>
+        ) : (
+          <CampusList />
+        )}
 
-          {catalog.length === 0 ? (
-            <div role="status" className="flex flex-col items-center gap-3 text-center">
-              <p>식당 목록을 불러오지 못했어요.</p>
-              <button type="button" className={linkClassName} onClick={() => window.location.reload()}>
-                다시 시도
-              </button>
-            </div>
-          ) : (
-            <div className="grid w-full grid-cols-1 gap-3 md:grid-cols-3">
-              {catalog.map((site) => {
-                const showSchoolName = site.schoolName !== site.name;
-
-                return (
-                  <a key={site.id} href={sitePath(site)} className="block h-full">
-                    <Glass
-                      className={`flex h-full w-full cursor-pointer items-center gap-3 px-5 py-4 transition-transform duration-100 active:scale-[0.98] active:opacity-80 max-[360px]:gap-2 max-[360px]:px-3 md:flex-col md:justify-center md:gap-1 md:p-5 ${
-                        showSchoolName ? "justify-between" : "justify-center"
-                      }`}>
-                      <p className="shrink-0 font-bold text-[18px] tracking-tight md:text-[20px]">{site.name}</p>
-                      {showSchoolName && (
-                        <p className="min-w-0 break-keep text-right text-[13px] leading-snug opacity-55 md:text-center md:text-[14px]">
-                          {site.schoolName}
-                        </p>
-                      )}
-                    </Glass>
-                  </a>
-                );
-              })}
-            </div>
-          )}
-
-          <footer className="flex flex-col items-center gap-1 text-[13px] opacity-45">
-            <nav aria-label="사이트 링크" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
-              {footerLinks.map((link, index) => (
-                <span key={link.href} className="flex items-center gap-2">
-                  {index > 0 && (
-                    <span aria-hidden className="select-none">
-                      ·
-                    </span>
-                  )}
-                  <a href={link.href} target="_blank" rel="noopener noreferrer" className={linkClassName}>
-                    {link.label}
-                  </a>
-                </span>
-              ))}
-            </nav>
-            <p className="text-center">
-              maintained by{" "}
-              <a
-                href="https://github.com/sspzoa"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-2 duration-100 active:opacity-70">
-                sspzoa
+        <footer className="flex flex-col gap-1 px-1 text-[13px] opacity-65 md:flex-row md:justify-between">
+          <nav aria-label="사이트 링크" className="flex flex-wrap gap-x-4 gap-y-1">
+            {footerLinks.map((link) => (
+              <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" className={linkClassName}>
+                {link.label}
               </a>
-              ,{" "}
-              <a
-                href="https://github.com/vvcnyy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-2 duration-100 active:opacity-70">
-                vvcnyy
-              </a>
-            </p>
-          </footer>
-        </div>
+            ))}
+          </nav>
+          <p>
+            <span className="tabular-nums">v{BRAND.version}</span> · maintained by{" "}
+            {maintainers.map((name, index) => (
+              <span key={name}>
+                {index > 0 && ", "}
+                <a
+                  href={`https://github.com/${name}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClassName}>
+                  {name}
+                </a>
+              </span>
+            ))}
+          </p>
+        </footer>
       </div>
     </main>
   );

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JsonLd, pageMetadata } from "@/app/seo";
 import { SiteSelectView } from "@/shared/components/siteSelectView";
@@ -46,8 +47,10 @@ test("canonical, Open Graph and structured URLs refer to the same cafeteria", ()
 
 test("the picker renders direct links in HTML, including the fallback address for older providers", () => {
   const html = renderToStaticMarkup(
-    <SiteProvider site={null} siteId={null} catalog={catalog}>
-      <SiteSelectView />
+    <SiteProvider site={null} catalog={catalog}>
+      <QueryClientProvider client={new QueryClient()}>
+        <SiteSelectView />
+      </QueryClientProvider>
     </SiteProvider>,
   );
   for (const site of catalog) expect(html).toContain(`href="${sitePath(site)}"`);

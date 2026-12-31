@@ -29,7 +29,7 @@ export default async function CafeteriaPage(props: Props) {
   const { date, slotIndex } = getMealTiming(site.meals);
   const result = await getMealDataServerSide(site.basePath, date);
   return (
-    <SiteProvider siteId={site.id} site={site} catalog={catalog}>
+    <SiteProvider site={site} catalog={catalog}>
       <JsonLd site={site} catalog={catalog} />
       <QueryProvider key={site.id}>
         <MealLayout

@@ -2,7 +2,7 @@ import * as z from "zod/mini";
 import { isSiteId } from "@/shared/lib/sitePreference";
 
 // Derive UI types from the API payloads we actually accept at the network boundary.
-const nonEmpty = z.string().check(z.minLength(1));
+const nonEmpty = z.string().check(z.regex(/\S/));
 const nullableString = z.nullable(z.string());
 
 const mealSlot = z.object({
@@ -19,6 +19,7 @@ export const siteSchema = z
     id: nonEmpty,
     name: nonEmpty,
     schoolName: nonEmpty,
+    campus: z.optional(nonEmpty),
     basePath: nonEmpty,
     webPath: z.optional(z.string().check(z.regex(/^(?:\/[a-zA-Z0-9_-]+)+$/))),
     seoTitle: z.optional(nonEmpty),

@@ -1,14 +1,15 @@
 import { memo } from "react";
 import { MealBackgroundLayer } from "@/shared/components/mealBackgroundLayer";
 
-export const MealDesktopBackground = memo(function MealDesktopBackground({
-  className = "fixed inset-0 hidden h-full w-full md:block",
-}: {
-  className?: string;
-}) {
+/**
+ * Several meals share the desktop screen, so it keeps one scene instead of following the current meal.
+ * Menus can land anywhere on it, including lit windows, so a light scrim keeps white text readable.
+ */
+export const MealDesktopBackground = memo(function MealDesktopBackground({ src }: { src: string }) {
   return (
-    <div className={className}>
-      <MealBackgroundLayer src="/img/dinner.svg" alt="" zIndex={3} />
+    <div className="fixed inset-0 hidden h-full w-full md:block">
+      <MealBackgroundLayer src={src} alt="" />
+      <div className="absolute inset-0 bg-black/15" />
     </div>
   );
 });

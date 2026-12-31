@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { watchMealClock } from "@/shared/lib/mealClock";
 import type { MealSlotMeta } from "@/shared/types/index";
 import { shiftMealDate } from "@/shared/utils/dateUtils";
 import { getMealSchedule, getMealTiming, type MealTiming } from "@/shared/utils/mealTimingUtils";
@@ -23,23 +24,11 @@ export function useMealView(slots: MealSlotMeta[], initial: MealTiming) {
   useEffect(() => {
     if (!view.automatic) return;
 
-    let timer: number;
-    function sync() {
-      window.clearTimeout(timer);
-      if (document.hidden) return;
-      const { timing, delayMs } = getMealSchedule(slots);
+    return watchMealClock((now) => {
+      const { timing, delayMs } = getMealSchedule(slots, now);
       setView((current) => syncMealView(current, timing));
-      timer = window.setTimeout(sync, delayMs);
-    }
-
-    sync();
-    document.addEventListener("visibilitychange", sync);
-    window.addEventListener("pageshow", sync);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", sync);
-      window.removeEventListener("pageshow", sync);
-    };
+      return delayMs;
+    });
   }, [view.automatic, slots]);
 
   const moveDay = useCallback((days: number) => {
